@@ -65,7 +65,7 @@ directories. Additional checks and their dependencies are documented with the fe
   config stays, and that the last theme removed takes `wheely-fetch`, the aliases and the link along.
 - `python3 tests/fastfetch-play.py` plays a tiny scene through `wheely-fetch` on a
   pseudo-terminal with fastfetch stubbed, and checks plain fastfetch for arguments, pipes,
-  terminals too short for the output and themes without a scene.
+  terminals too short for the output, themes without a scene and a fastfetch config of the user's own.
 - `python3 tests/wallpaper-toggle.py` checks that the shared pause shortcut routes
   to the active Tidal or Wheelie CLI and leaves other or missing themes alone.
 - `python3 tests/theme-dpr.py` checks that both wallpapers size their textures from the

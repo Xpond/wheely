@@ -21,7 +21,11 @@ with tempfile.TemporaryDirectory(prefix="fastfetch-play-") as temp:
     stub = commands / "fastfetch"
     stub.write_text('#!/bin/sh\necho "$*" >> "$HOME/calls"\nprintf "info\\nLOGO1 info\\nLOGO2 info\\n  \\n\\033[m"\n')
     stub.chmod(0o755)
-    env = os.environ | {"HOME": str(home), "PATH": f"{commands}{os.pathsep}{os.environ['PATH']}"}
+    env = os.environ | {"HOME": str(home), "XDG_CONFIG_HOME": str(home / ".config"),
+                        "PATH": f"{commands}{os.pathsep}{os.environ['PATH']}"}
+    fetch = home / ".config/fastfetch/config.jsonc"
+    fetch.parent.mkdir(parents=True)
+    fetch.symlink_to(scene / "config.jsonc")
 
     def run(*args, height=24):
         """The player's output on a terminal of this many rows."""
@@ -61,3 +65,9 @@ with tempfile.TemporaryDirectory(prefix="fastfetch-play-") as temp:
     piped = subprocess.run([str(player)], env=env, capture_output=True, text=True, check=True)
     assert (home / "calls").read_text().splitlines()[-1] == "" and "\x1b[" not in piped.stdout.replace("\x1b[m", "")
     print("ok: wheely-fetch is plain fastfetch for arguments and pipes")
+
+    # A config of the user's own in place of the theme's link gets plain fastfetch.
+    fetch.unlink()
+    fetch.write_text("mine")
+    assert "\x1b[3A" not in run() and (home / "calls").read_text().splitlines()[-1] == ""
+    print("ok: wheely-fetch is plain fastfetch under the user's own config")

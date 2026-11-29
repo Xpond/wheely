@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # wheely-fetch: fastfetch, with the current theme's scene animated over its logo. Each animated
 # theme's install copies this to ~/.local/bin/wheely-fetch and aliases fastfetch to it. Arguments, a
-# pipe, a terminal too short for the output, or a theme without a scene get plain fastfetch.
+# pipe, a terminal too short for the output, a theme without a scene, or a fastfetch config of the
+# user's own in place of the theme's link get plain fastfetch.
 set -euo pipefail
 scene=$HOME/.local/state/omarchy/current/theme/fastfetch
-[[ $# -eq 0 && -t 1 && -f $scene/scene.txt ]] || exec fastfetch "$@"
+link=$(readlink -- "${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch/config.jsonc" || true)
+[[ $# -eq 0 && -t 1 && -f $scene/scene.txt && $link == "$scene/config.jsonc" ]] || exec fastfetch "$@"
 
 pad_top=1 pad_left=2   # the logo's padding in every scene's config.jsonc
 read -r _ rows count fps <"$scene/scene.txt"
