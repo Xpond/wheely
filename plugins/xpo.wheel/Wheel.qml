@@ -50,8 +50,8 @@ Item {
   property string currentTheme: ""
   property string currentFont: ""
   // The user's entries override the defaults by id; lock designs join as a Style submenu, logs as search-only rows.
-  readonly property var menuItems: MenuIndex.merge(MenuIndex.merge(MenuIndex.merge(root.defaultMenu,
-    MenuIndex.lockItems(MenuIndex.lines(root.lockText))), MenuIndex.LOGS), root.userMenu)
+  readonly property var menuItems: MenuIndex.merge(root.defaultMenu,
+    MenuIndex.lockItems(MenuIndex.lines(root.lockText)), MenuIndex.LOGS, root.userMenu)
   // [] is home; nested ids point at submenu rings.
   property var path: []
   // Where the ring was before each submenu opened, so going up retraces the route.

@@ -18,10 +18,10 @@ function menuOf(raw) {
   return out
 }
 
-function merge(defaults, user) {
+// Later objects override earlier ones by id.
+function merge() {
   var out = {}
-  for (var a in defaults) out[a] = defaults[a]
-  for (var b in user) out[b] = user[b]
+  for (var i = 0; i < arguments.length; i++) for (var id in arguments[i]) out[id] = arguments[i][id]
   return out
 }
 
@@ -124,12 +124,12 @@ function lockItems(names) {
 }
 
 // The journal's last day in a floating terminal, paged from its end. No "logs" parent, so only search finds it.
-// -24h, not "24 hours ago": the launcher splits its arguments again.
+// -24h, not "24 hours ago": the launcher splits its arguments again. -e alone would cap it at 1000 lines and this boot.
 var LOGS = {
   "logs.all": { icon: "󱂅", label: "Logs", description: "journal journalctl last 24 hours",
-                action: "omarchy-launch-tui --app-id=TUI.float journalctl --since -24h -e" },
-  "logs.warnings": { icon: "", label: "Log Warnings", description: "journal journalctl errors last 24 hours",
-                     action: "omarchy-launch-tui --app-id=TUI.float journalctl --since -24h -p warning -e" }
+                action: "omarchy-launch-tui --app-id=TUI.float journalctl --since -24h -e -n all -b all" },
+  "logs.warnings": { icon: "󰀪", label: "Log Warnings", description: "journal journalctl errors last 24 hours",
+                     action: "omarchy-launch-tui --app-id=TUI.float journalctl --since -24h -p warning -e -n all -b all" }
 }
 
 // Shell panels in ring order; branded marks use their own QML components.
