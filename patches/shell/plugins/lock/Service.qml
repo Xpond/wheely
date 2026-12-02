@@ -341,7 +341,7 @@ Item {
     waking = false
     if (blanked) {
       logEvent("display: wake")
-      wakeUntil = Date.now() + 10000
+      wakeUntil = Date.now() + 30000
       blanked = false
     }
     if (lockRequested) armBlankTimer()

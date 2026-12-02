@@ -45,7 +45,7 @@ now += 4000 // A slow wake must not consume the five seconds available for typin
 exit(scope.wakeProcess, wakeExit)
 assert.equal(scope.blanked, false)
 assert.equal(plays, 1, "wake required another key to start the animation")
-assert.equal(blankAt - now, 10000, "monitor wake allowance")
+assert.equal(blankAt - now, 30000, "monitor wake allowance")
 const recoveryEnds = blankAt
 now += 4200 // Measured monitor delay AFTER the wake command returns.
 scope.wakeOnInput()
@@ -54,6 +54,7 @@ assert.equal(blankAt, recoveryEnds, "typing extended or discarded the monitor re
 now += 300 // Typing within the wake allowance must not shorten it.
 scope.wakeOnInput()
 assert.equal(blankAt, recoveryEnds, "a second key shortened monitor recovery")
+while (now + 1000 < recoveryEnds) { now += 1000; scope.wakeOnInput() } // Slow typing through the allowance.
 now += 1000
 scope.wakeOnInput()
 assert.equal(blankAt - now, 5000, "password input timeout")
