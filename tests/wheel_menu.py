@@ -208,7 +208,7 @@ Item {
   } }
   Timer { interval: 1400; running: true; onTriggered: {
     var ids = Object.keys(root.menuItems).sort().join(" ")
-    if (ids !== "system system.lock todo") { console.error("FAIL", ids); Qt.exit(1) }
+    if (ids !== "logs.all logs.warnings system system.lock todo") { console.error("FAIL", ids); Qt.exit(1) }
     else { console.log("PASS"); Qt.quit() }
   } }
 ''')

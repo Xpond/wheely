@@ -68,6 +68,11 @@ assert.deepEqual(M.styles(["Catppuccin", "Osaka Jade"], "Osaka Jade", ["Geist"],
 assert.deepEqual(M.lockItems([]), {}, "designs not listed yet made an empty submenu")
 console.log("ok: checked rows and the current theme and font are marked; icons keep their font")
 
+const logMenu = M.merge({ system: { label: "System" } }, M.LOGS)
+assert.deepEqual(M.search(M.menuRows(logMenu, M.NO_CONDITIONS), "logs", 40, {}).map(e => e.label), ["Logs", "Log Warnings"])
+assert.deepEqual(M.childrenOf(logMenu, "", M.NO_CONDITIONS).map(e => e.label), ["System"], "logs joined a ring")
+console.log("ok: the logs are one search away, yet no ring shows them")
+
 // Search takes every panel the live bar can open, whether or not it has a disc.
 const indexed = { staticRows: M.panelRows(M.OVERLAYS.concat(M.EXTRAS)),
   styleRows: [], bindRows: [], settingRows: M.settingRows(M.SHORTCUT, false, [], M.SKIPPED), manualRows: [], menuItems: {},
