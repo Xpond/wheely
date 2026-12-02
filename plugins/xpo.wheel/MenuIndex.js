@@ -123,6 +123,15 @@ function lockItems(names) {
   return out
 }
 
+// The journal's last day in a floating terminal, paged from its end. No "logs" parent, so only search finds it.
+// -24h, not "24 hours ago": the launcher splits its arguments again.
+var LOGS = {
+  "logs.all": { icon: "󱂅", label: "Logs", description: "journal journalctl last 24 hours",
+                action: "omarchy-launch-tui --app-id=TUI.float journalctl --since -24h -e" },
+  "logs.warnings": { icon: "", label: "Log Warnings", description: "journal journalctl errors last 24 hours",
+                     action: "omarchy-launch-tui --app-id=TUI.float journalctl --since -24h -p warning -e" }
+}
+
 // Shell panels in ring order; branded marks use their own QML components.
 var PANELS = [
   { plugin: "omarchy.audio", icon: "󰕾", label: "Audio" },

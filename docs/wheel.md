@@ -23,7 +23,8 @@ few seconds for a surprise.
 ## Search
 
 Start typing to search the Omarchy menu, apps, open windows, keybindings, themes,
-fonts, settings and the manual. Rows you pick often rise to the top.
+fonts, settings and the manual. Rows you pick often rise to the top. `logs` finds the
+last 24 hours of the system journal, all of it or only warnings and errors.
 A row with a keybinding shows its keys last; on the selected row, keys that do not fit scroll.
 
 | type | finds |
