@@ -20,6 +20,9 @@ Every key is in the manual: type `help` in the wheel, or see
 then closes. `SUPER+W` closes the wheel and whatever it opened. Hold an arrow key for a
 few seconds for a surprise.
 
+Remove › CLI Tool lists the tools Omarchy installs through mise on first run (agy, codex...),
+which Omarchy's own Remove menu leaves out. Picking one removes it and keeps it from coming back.
+
 ## Search
 
 Start typing to search the Omarchy menu, apps, open windows, keybindings, themes,

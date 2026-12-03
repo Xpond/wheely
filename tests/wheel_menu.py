@@ -198,6 +198,7 @@ Item {
   property var defaultMenu: ({})
   property var userMenu: ({})
   property string lockText: ""
+  property string toolText: ""
 ''' + line(wheel, r"^  readonly property var menuItems:[^\n]*\n.*$")
         + default_menu.replace('root.omarchyPath + "/default/omarchy/omarchy-menu.jsonc"', json.dumps(str(menus / "default.jsonc")))
         + "\n" + user_menu.replace('Quickshell.env("HOME") + "/.config/omarchy/extensions/omarchy-menu.jsonc"', json.dumps(str(menus / "user.jsonc"))) + '''

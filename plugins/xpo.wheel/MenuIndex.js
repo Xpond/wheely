@@ -123,6 +123,17 @@ function lockItems(names) {
   return out
 }
 
+// Omarchy's mise tools (agy, codex...) have no Remove rows of their own; installed ones get one under Remove.
+function toolItems(names) {
+  if (!names.length) return {}
+  var out = { "remove.tool": { icon: "󰆍", label: "CLI Tool" } }
+  for (var i = 0; i < names.length; i++)
+    out["remove.tool." + i] = { icon: "󰆍", label: names[i].replace(/^\w+:/, ""),
+                                action: "omarchy-launch-floating-terminal-with-presentation "
+                                        + quote("wheely-tool-remove " + quote(names[i])) }
+  return out
+}
+
 // The journal's last day in a floating terminal, paged from its end. No "logs" parent, so only search finds it.
 // -24h, not "24 hours ago": the launcher splits its arguments again. -e alone would cap it at 1000 lines and this boot.
 var LOGS = {

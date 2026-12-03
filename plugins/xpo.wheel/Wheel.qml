@@ -43,15 +43,17 @@ Item {
   property var userMenu: ({})
   // Answers re-read on every open stay raw text: a string reassigned unchanged notifies nothing.
   property string lockText: ""
+  property string toolText: ""
   property string conditionText: ""
   property string themeText: ""
   property string fontText: ""
   property string bindText: ""
   property string currentTheme: ""
   property string currentFont: ""
-  // The user's entries override the defaults by id; lock designs join as a Style submenu, logs as search-only rows.
-  readonly property var menuItems: MenuIndex.merge(root.defaultMenu,
-    MenuIndex.lockItems(MenuIndex.lines(root.lockText)), MenuIndex.LOGS, root.userMenu)
+  // The user's entries override the defaults by id; lock designs join as a Style submenu, logs as search-only rows,
+  // installed mise tools as Remove rows.
+  readonly property var menuItems: MenuIndex.merge(root.defaultMenu, MenuIndex.LOGS,
+    MenuIndex.lockItems(MenuIndex.lines(root.lockText)), MenuIndex.toolItems(MenuIndex.lines(root.toolText)), root.userMenu)
   // [] is home; nested ids point at submenu rings.
   property var path: []
   // Where the ring was before each submenu opened, so going up retraces the route.
@@ -937,6 +939,7 @@ Item {
     fontList.running = true
     fontNow.running = true
     lockList.running = true
+    toolList.running = true
     bindList.running = true
   }
 
@@ -974,6 +977,13 @@ Item {
     running: true
     command: ["omarchy-lock-design", "list"]
     stdout: StdioCollector { onStreamFinished: root.lockText = text }
+  }
+
+  Process {
+    id: toolList
+    running: true
+    command: ["wheely-tool-remove", "list"]
+    stdout: StdioCollector { onStreamFinished: root.toolText = text }
   }
 
   // Omarchy's keybindings menu caches the command behind each binding; printing refreshes the cache.
