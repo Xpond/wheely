@@ -11,7 +11,7 @@ REPO = Path(__file__).resolve().parents[1]
 BEGIN = "-- BEGIN wheely\n"
 END = "-- END wheely\n"
 HELPERS = ("omarchy-open-path", "omarchy-wheel-close", "omarchy-lock-design", "omarchy-wallpaper-toggle",
-           "wheely-shell")
+           "wheely-shell", "wheely-tool-remove")
 
 
 def write(path, text):

@@ -1,0 +1,25 @@
+#!/bin/bash
+# List the installed CLI tools Omarchy declares through mise (agy, codex, amp...), or remove one.
+# Omarchy declares them for every user and installs each on its first run, so deleting the
+# install alone brings it back the next time its command runs: disable_tools stops that.
+set -euo pipefail
+
+# Not node or uv: disable_tools blocks a tool in every config, so the npm agents and the user's projects would lose them.
+if [[ ${1:-} == list ]]; then
+  comm -12 <(omarchy-mise-default-tools list | grep -vxE 'node|uv' | sort) <(mise ls --installed --json | jq -r 'keys[]' | sort)
+  exit
+fi
+
+tool=${1:?usage: wheely-tool-remove <list|tool>}
+gum confirm "Remove $tool?" || exit 130
+# Launching Omarchy's default agent installs its tool past disable_tools, so a default on this tool is unset.
+agent=$(omarchy-default-agent)
+if [[ -n $agent && $(mise which "$agent" --plugin 2>/dev/null) == "$tool" ]]; then
+  rm -f "$HOME/.config/omarchy/defaults/agent"
+  echo "$agent was the default agent; pick another in Setup › Default Agent."
+fi
+mise uninstall --all "$tool"
+mise settings add disable_tools "$tool"
+mise reshim
+echo -e "\n$tool removed. Its settings in your home folder are kept."
+echo "To bring it back: mise settings remove disable_tools $tool && mise reshim"
