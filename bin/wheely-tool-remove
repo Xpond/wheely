@@ -22,4 +22,5 @@ mise uninstall --all "$tool"
 mise settings add disable_tools "$tool"
 mise reshim
 echo -e "\n$tool removed. Its settings in your home folder are kept."
-echo "To bring it back: mise settings remove disable_tools $tool && mise reshim"
+echo "To bring it back, take it out of disable_tools"
+echo "in ~/.config/mise/config.toml and run mise reshim."
