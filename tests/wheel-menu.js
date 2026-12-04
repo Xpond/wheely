@@ -157,7 +157,7 @@ console.log("ok: submenus show what passes and list their own children, and desc
 
 const toolMenu = M.merge({ remove: { label: "Remove" } }, M.toolItems(["antigravity-cli", "npm:@kilocode/cli"]))
 assert.deepEqual(M.childrenOf(toolMenu, "remove.tool", M.NO_CONDITIONS).map(e => e.label + "|" + e.action),
-  ["antigravity-cli|omarchy-launch-floating-terminal-with-presentation 'wheely-tool-remove '\\''antigravity-cli'\\'''",
-   "@kilocode/cli|omarchy-launch-floating-terminal-with-presentation 'wheely-tool-remove '\\''npm:@kilocode/cli'\\'''"])
+  ["antigravity-cli|omarchy-launch-floating-terminal-with-presentation wheely-tool-remove 'antigravity-cli'",
+   "@kilocode/cli|omarchy-launch-floating-terminal-with-presentation wheely-tool-remove 'npm:@kilocode/cli'"])
 assert.deepEqual(M.toolItems([]), {}, "no installed tools made an empty submenu")
 console.log("ok: each installed Omarchy mise tool has a Remove row")

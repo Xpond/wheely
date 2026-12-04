@@ -129,8 +129,7 @@ function toolItems(names) {
   var out = { "remove.tool": { icon: "󰆍", label: "CLI Tool" } }
   for (var i = 0; i < names.length; i++)
     out["remove.tool." + i] = { icon: "󰆍", label: names[i].replace(/^\w+:/, ""),
-                                action: "omarchy-launch-floating-terminal-with-presentation "
-                                        + quote("wheely-tool-remove " + quote(names[i])) }
+                                action: "omarchy-launch-floating-terminal-with-presentation wheely-tool-remove " + quote(names[i]) }
   return out
 }
 

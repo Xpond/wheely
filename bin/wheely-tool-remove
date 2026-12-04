@@ -4,8 +4,9 @@
 # install alone brings it back the next time its command runs: disable_tools stops that.
 set -euo pipefail
 
+# Not node or uv: disable_tools blocks a tool in every config, so the npm agents and the user's projects would lose them.
 if [[ ${1:-} == list ]]; then
-  comm -12 <(omarchy-mise-default-tools list | sort) <(mise ls --installed --json | jq -r 'keys[]' | sort)
+  comm -12 <(omarchy-mise-default-tools list | grep -vxE 'node|uv' | sort) <(mise ls --installed --json | jq -r 'keys[]' | sort)
   exit
 fi
 
