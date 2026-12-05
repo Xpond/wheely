@@ -1711,19 +1711,6 @@ Item {
     model: Quickshell.screens
 
     delegate: Component {
-      BarMoveGhostPanel {
-        required property var modelData
-
-        screen: modelData
-        ghostScreen: modelData
-      }
-    }
-  }
-
-  Variants {
-    model: Quickshell.screens
-
-    delegate: Component {
       PanelScrim {
         required property var modelData
 
@@ -1776,6 +1763,19 @@ Item {
     Rectangle {
       anchors.fill: parent
       color: root.panelScrimColor
+    }
+  }
+
+  Variants {
+    model: Quickshell.screens
+
+    delegate: Component {
+      BarMoveGhostPanel {
+        required property var modelData
+
+        screen: modelData
+        ghostScreen: modelData
+      }
     }
   }
 

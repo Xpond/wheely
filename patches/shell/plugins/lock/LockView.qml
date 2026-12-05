@@ -11,6 +11,8 @@ Item {
   property string backgroundPath: ""
   property string videoPosterPath: ""
   property int backgroundVersion: 0
+  property string backgroundVersionPrefix: "v"
+  property size wallpaperDecodeSize: Qt.size(0, 0)
   property bool fingerprintConfigured: false
   property bool fingerprintUnavailable: false
   property bool authenticatingPassword: false
@@ -27,6 +29,7 @@ Item {
   property string designs: Quickshell.env("HOME") + "/.local/share/wheely/lock/"
   // A name, never a path: the file is anyone's who can write it, and a scene is code beside the password.
   property string design: /^[a-z0-9-]+$/.test(chosen.text().trim()) ? chosen.text().trim() : "wallpaper"
+  property bool viewReady: false
 
   readonly property string placeholderText: Commons.I18n.t("lock.enterPassword")
   readonly property int fieldWidth: 380
@@ -100,6 +103,16 @@ Item {
   }
 
   onPasswordTextChanged: syncPasswordText()
+  // Shake on a wrong password, not on initial construction or reset to 0.
+  onFailedAttemptsChanged: {
+    if (!viewReady) return
+    if (failedAttempts > 0 && !Style.reduceMotion) {
+      shakeAnimation.restart()
+    } else {
+      shakeAnimation.stop()
+      shakeTransform.x = 0
+    }
+  }
   onInputEnabledChanged: {
     if (inputEnabled) Qt.callLater(forcePasswordFocus)
   }
@@ -109,6 +122,7 @@ Item {
   // when the keyboard returns, so typing went nowhere until the field was clicked.
   Window.onActiveFocusItemChanged: Qt.callLater(restorePasswordFocus)
   Component.onCompleted: {
+    viewReady = true
     syncPasswordText()
     if (inputEnabled) Qt.callLater(forcePasswordFocus)
     showDesign()
@@ -174,6 +188,8 @@ Item {
       blur: 1
       blurMax: 24
       opacity: 0.55 * root.fieldOpacity
+      // A wrong password shakes the field; its glow and glass go with it.
+      transform: shakeTransform
     }
 
     // The design behind the field, with a margin so the blur reaches past its edge.
@@ -204,6 +220,7 @@ Item {
       maskEnabled: true
       maskSource: glassShape
       opacity: root.fieldOpacity
+      transform: shakeTransform
     }
 
     Rectangle {
@@ -220,6 +237,21 @@ Item {
       radius: height / 2
       clip: true
       opacity: root.fieldOpacity
+
+      transform: Translate {
+        id: shakeTransform
+
+        // A head shaking no: four swings that die down, 250ms in all.
+        SequentialAnimation on x {
+          id: shakeAnimation
+          running: false
+          NumberAnimation { to: -14; duration: Style.duration(45); easing.type: Easing.OutQuad }
+          NumberAnimation { to: 12; duration: Style.duration(65); easing.type: Easing.InOutSine }
+          NumberAnimation { to: -8; duration: Style.duration(55); easing.type: Easing.InOutSine }
+          NumberAnimation { to: 4; duration: Style.duration(45); easing.type: Easing.InOutSine }
+          NumberAnimation { to: 0; duration: Style.duration(40); easing.type: Easing.OutQuad }
+        }
+      }
 
       TextInput {
         id: passwordInput

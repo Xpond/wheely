@@ -93,8 +93,15 @@ Item {
 }''')
     (out / "shell.qml").write_text('''import QtQuick
 import Quickshell
+import Quickshell.Io
 import "Lock" as Lock
-ShellRoot { Lock.Service {} }
+// Hands the lock service a publisher after creating it, as Omarchy's shell does.
+ShellRoot {
+  id: root
+  property bool locked: false
+  Lock.Service { Component.onCompleted: publishSessionLocked = value => root.locked = value }
+  IpcHandler { target: "shell"; function locked(): string { return String(root.locked) } }
+}
 ''')
     env = dict(os.environ, HOME=str(home), PATH=str(stubs) + ":/usr/bin",
                QT_QPA_PLATFORM="offscreen", QT_QPA_PLATFORMTHEME="generic", QT_QUICK_BACKEND="rhi",
@@ -106,6 +113,11 @@ ShellRoot { Lock.Service {} }
         result = subprocess.run(["quickshell", "ipc", "-p", str(worker if child else out),
                                  "call", "lock", action], env=env, capture_output=True, text=True, timeout=3)
         return result.stdout.strip() if result.returncode == 0 else ""
+
+    def shell_locked():
+        result = subprocess.run(["quickshell", "ipc", "-p", str(out), "call", "shell", "locked"],
+                                env=env, capture_output=True, text=True, timeout=3)
+        return result.stdout.strip() == "true"
 
     def status():
         return json.loads(ipc("status") or "{}")
@@ -169,14 +181,17 @@ ShellRoot { Lock.Service {} }
         assert ipc("hidePreview") == "ok"
         until(lambda: not child_pid(), "closed preview retained its worker")
         requests = re.findall(r"WALLPAPER_REQUEST (\S+)", logs())
-        assert len(requests) == 1 and requests[0].endswith("?v=1"), requests
+        assert len(requests) == 1 and requests[0].endswith("?lockv=1"), requests
         (state / "background").unlink()
         (config / "lock-design").write_text("mycelium\n")
         print("ok: a fresh worker requests its wallpaper once", flush=True)
 
         requested_at = time.time() * 1000
+        assert ipc("wake") == "unlocked", "an unlocked shell claimed the lid's wake"
+        assert not shell_locked()
         assert ipc("lock") == "ok"
         until(lambda: status().get("sessionLocked"), "lock never took hold")
+        assert shell_locked(), "the shell never heard the worker's lock"
         frame = until(lambda: re.search(r"LOCK_FRAME (\d+)", logs()), "lock surface never rendered")
         print(f"lock request to first frame: {int(frame[1]) - requested_at:.0f} ms", flush=True)
         pid = child_pid()
@@ -193,6 +208,10 @@ ShellRoot { Lock.Service {} }
         until(lambda: status()["lastEvent"] == "display: lit by resume", "a resume left a blanked lock dark")
         until(lambda: list(home.glob("wake.*")), "a resume ran no wake command", timeout=3)
         print("ok: a suspend waits for the lock's blank, and a resume lights it without playing the design", flush=True)
+        # Opening a laptop lid wakes a blanked lock through the shell, as omarchy-system-lid-open asks.
+        assert ipc("wake") == "ok"
+        until(lambda: status()["lastEvent"] == "display: wake", "the lid's wake left the lock blanked")
+        print("ok: a lid wake reaches the lock worker", flush=True)
         parent.terminate()
         parent.wait(timeout=3)
         time.sleep(1)
@@ -215,6 +234,7 @@ ShellRoot { Lock.Service {} }
         assert status().get("locked") and status()["lastEvent"] == "unlock: cancelled", status()
         assert ipc("authenticated", child=True) == "ok"
         until(lambda: not status().get("locked"), "authenticated unlock did not release")
+        assert not shell_locked(), "the shell still thinks the screen is locked"
         assert "RELEASE_DELAY 550" in logs(), "mycelium's unlock did not wait its own releaseDelay"
         until(lambda: not child_pid(), "unlock retained its worker")
         until(lambda: not list(home.glob("wake.*")), "worker exited before its wake command finished", timeout=3)
@@ -243,6 +263,7 @@ ShellRoot { Lock.Service {} }
         until(lambda: status().get("passwordPam"), "missing bridge left no lock service")
         assert ipc("lock") == "ok"
         until(lambda: status().get("sessionLocked"), "missing bridge did not lock in-process")
+        assert shell_locked(), "the shell never heard the in-process lock"
         assert not child_pid(), "missing bridge started a worker"
         print("ok: a failed worker or missing bridge locks in-process", flush=True)
     finally:
