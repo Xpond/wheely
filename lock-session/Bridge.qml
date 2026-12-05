@@ -11,6 +11,11 @@ Item {
   property int serial: 0
   property bool passwordPamConfigured: false
   readonly property bool locked: !!lockState.locked || !!(pending && pending.action === "lock")
+  // Set by the shell, which tells the bar and plugins the screen is locked.
+  property var publishSessionLocked: null
+  function syncSessionLocked() { if (typeof publishSessionLocked === "function") publishSessionLocked(locked) }
+  onLockedChanged: syncSessionLocked()
+  onPublishSessionLockedChanged: syncSessionLocked()
   readonly property string directory: Quickshell.env("HOME") + "/.local/share/wheely/lock-session"
   readonly property string socketPath: Quickshell.env("XDG_RUNTIME_DIR") + "/omarchy-lock-" +
     Quickshell.env("WAYLAND_DISPLAY").replace(/[^a-zA-Z0-9_.-]/g, "_") + ".sock"

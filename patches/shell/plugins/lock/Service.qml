@@ -17,12 +17,15 @@ Loader {
     "file://" + Quickshell.env("HOME") + "/.local/share/wheely/lock-session/Bridge.qml"
   sourceComponent: Quickshell.env("OMARCHY_LOCK_SESSION") === "1" || fallback ? session : undefined
   onStatusChanged: if (status === Loader.Error) fallback = true
+  // The shell hears the lock state through this; whichever lock is loaded reports it.
+  property var publishSessionLocked: null
+  onPublishSessionLockedChanged: if (item) item.publishSessionLocked = publishSessionLocked
 
   // The lock the worker never took is taken here once PAM is known.
   function takeOver() {
     if (relock && item && item.passwordPamConfigured) { relock = false; item.beginLock() }
   }
-  onLoaded: takeOver()
+  onLoaded: { item.publishSessionLocked = publishSessionLocked; takeOver() }
   Connections {
     target: loader.item
     ignoreUnknownSignals: true
