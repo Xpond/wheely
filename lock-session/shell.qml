@@ -39,6 +39,7 @@ ShellRoot {
         service.previewVisible = true
       }
     } else if (pending.action === "hidePreview") service.previewVisible = false
+    else if (pending.action === "wake" && service.locked) service.runWake()
     serial = pending.serial
     pending = null
   }

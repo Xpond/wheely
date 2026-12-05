@@ -169,12 +169,13 @@ ShellRoot { Lock.Service {} }
         assert ipc("hidePreview") == "ok"
         until(lambda: not child_pid(), "closed preview retained its worker")
         requests = re.findall(r"WALLPAPER_REQUEST (\S+)", logs())
-        assert len(requests) == 1 and requests[0].endswith("?v=1"), requests
+        assert len(requests) == 1 and requests[0].endswith("?lockv=1"), requests
         (state / "background").unlink()
         (config / "lock-design").write_text("mycelium\n")
         print("ok: a fresh worker requests its wallpaper once", flush=True)
 
         requested_at = time.time() * 1000
+        assert ipc("wake") == "unlocked", "an unlocked shell claimed the lid's wake"
         assert ipc("lock") == "ok"
         until(lambda: status().get("sessionLocked"), "lock never took hold")
         frame = until(lambda: re.search(r"LOCK_FRAME (\d+)", logs()), "lock surface never rendered")
@@ -193,6 +194,10 @@ ShellRoot { Lock.Service {} }
         until(lambda: status()["lastEvent"] == "display: lit by resume", "a resume left a blanked lock dark")
         until(lambda: list(home.glob("wake.*")), "a resume ran no wake command", timeout=3)
         print("ok: a suspend waits for the lock's blank, and a resume lights it without playing the design", flush=True)
+        # Opening a laptop lid wakes a blanked lock through the shell, as omarchy-system-lid-open asks.
+        assert ipc("wake") == "ok"
+        until(lambda: status()["lastEvent"] == "display: wake", "the lid's wake left the lock blanked")
+        print("ok: a lid wake reaches the lock worker", flush=True)
         parent.terminate()
         parent.wait(timeout=3)
         time.sleep(1)

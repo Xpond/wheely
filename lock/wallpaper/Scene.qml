@@ -25,7 +25,7 @@ Item {
     // Built as Service.qml builds lockWallpaperUrl, so the service's decode serves this one: ahead
     // of the lock in-process, alongside it in each lock's fresh worker. Never re-read while locked.
     source: root.host.loadBackground && path
-      ? Util.fileUrl(path) + (root.host.backgroundVersion ? "?v=" + root.host.backgroundVersion : "")
+      ? Util.fileUrl(path) + "?" + root.host.backgroundVersionPrefix + "=" + root.host.backgroundVersion
       : ""
     fillMode: Image.PreserveAspectCrop
     asynchronous: true

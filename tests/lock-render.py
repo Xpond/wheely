@@ -26,6 +26,7 @@ def standalone(source):
     source = re.sub(r"Util\.isVideoPath\([^)]*\)", "false", source)
     source = re.sub(r"Util\.fileUrl\(([^)]*)\)", r'("file://" + \1)', source)
     source = source.replace("Style.font.heading", "16").replace("Style.font.family", '"monospace"')
+    source = re.sub(r"Style\.duration\(([^)]*)\)", r"\1", source).replace("Style.reduceMotion", "false")
     return re.sub(r"Color\.(?:lock\.)?\w+", lambda m: json.dumps(colors[m[0][6:]]), source)
 shutil.rmtree(output / "lock", ignore_errors=True)
 shutil.copytree(repo / "lock", output / "lock")

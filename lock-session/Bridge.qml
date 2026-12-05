@@ -121,6 +121,12 @@ Item {
       return "ok"
     }
     function isLocked(): string { return root.locked ? "true" : "false" }
+    // Opening a laptop lid asks for this; unlocked, omarchy-system-lid-open wakes the display itself.
+    function wake(): string {
+      if (!root.locked) return "unlocked"
+      root.request("wake")
+      return "ok"
+    }
     function status(): string {
       const result = Object.assign({}, root.lockState)
       result.locked = root.locked

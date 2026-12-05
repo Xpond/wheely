@@ -11,7 +11,8 @@ const wakeExit = source.match(/id: wakeProcess[^]*?onExited: (.+)/)[1]
 const blankExit = source.match(/id: blankProcess[^]*?onExited: (.+)/)[1]
 let now = 100000, blankAt = 0, hidden = false, plays = 0
 const scope = { Date: { now: () => now }, lockRequested: true, waking: false, unlocking: false,
-  authenticatingPassword: false, lastInput: 0, wakeUntil: 0, logEvent() {},
+  authenticatingPassword: false, lastInput: 0, wakeUntil: 0, wakeDelayMs: 0, logEvent() {},
+  fingerprintPaused: false, fingerprintResumeTimer: { running: false },
   pauseFingerprint() {}, resumeFingerprint() {}, nudgeFingerprint() {},
   wakeProcess: { running: false }, blankProcess: { running: false },
   unlockTimer: { starts: 0, running: false, restart() { this.starts++; this.running = true }, stop() { this.running = false } },
@@ -83,7 +84,6 @@ scope.driveOffThenUnlock()
 scope.driveOffThenUnlock()
 assert.equal(scope.unlockTimer.starts, 1, "authentication started the exit more than once")
 // A suspend asks for the lock first; mid-exit that request must hold it, or the machine wakes unlocked.
-scope.fingerprintPaused = false
 scope.noteSleepRequested()
 assert.deepEqual([scope.unlocking, scope.unlockTimer.running], [false, false], "a lock asked for during the exit still unlocked")
 // The design, already leaving, comes back; after a finished unlock, its input off, it does not.
