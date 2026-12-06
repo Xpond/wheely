@@ -149,12 +149,23 @@ function humanSize(bytes) {
   return (u === 0 ? n : n.toFixed(n < 10 ? 1 : 0)) + units[u]
 }
 
+// A player's position: m:ss, or h:mm:ss from the first hour.
+function clock(ms) {
+  var s = Math.floor(ms / 1000), m = Math.floor(s / 60), h = Math.floor(m / 60)
+  return (h ? h + ":" + String(m % 60).padStart(2, "0") : String(m))
+    + ":" + String(s % 60).padStart(2, "0")
+}
+
 // Only formats available through this Qt installation.
 var IMAGE = { png: 1, jpg: 1, jpeg: 1, gif: 1, webp: 1, bmp: 1,
               svg: 1, ico: 1, icns: 1, tif: 1, tiff: 1, tga: 1 }
 
 var VIDEO = { mp4: 1, m4v: 1, mkv: 1, webm: 1, mov: 1, avi: 1, mpg: 1, mpeg: 1,
               ogv: 1, wmv: 1, flv: 1, "3gp": 1, "3g2": 1, m2ts: 1, vob: 1 }
+
+var AUDIO = { mp3: 1, flac: 1, wav: 1, ogg: 1, oga: 1, opus: 1, m4a: 1, aac: 1 }
+
+var MODEL = { glb: 1, gltf: 1, obj: 1, stl: 1, ply: 1, fbx: 1 }
 
 // StyledText lays code out an order of magnitude faster than rich text. Drop the
 // last newline, break lines as drawnText() does, and keep other whitespace as written,
@@ -382,15 +393,17 @@ function isMarkdown(name) {
   return /\.(md|markdown|mdown|mkd)$/.test(n)
 }
 
-function isImage(name) {
+// Whether a name, with more than its extension, ends in one of the table's extensions.
+function hasExt(name, table) {
   var cut = String(name).lastIndexOf(".")
-  return cut > 0 && IMAGE[String(name).slice(cut + 1).toLowerCase()] === 1
+  return cut > 0 && table[String(name).slice(cut + 1).toLowerCase()] === 1
 }
 
-function isVideo(name) {
-  var cut = String(name).lastIndexOf(".")
-  return cut > 0 && VIDEO[String(name).slice(cut + 1).toLowerCase()] === 1
-}
+function isImage(name) { return hasExt(name, IMAGE) }
+function isVideo(name) { return hasExt(name, VIDEO) }
+function isAudio(name) { return hasExt(name, AUDIO) }
+function isPdf(name) { return hasExt(name, { pdf: 1 }) }
+function isModel(name) { return hasExt(name, MODEL) }
 
 // Normalize text files to a trailing newline on save.
 function endLine(t) {

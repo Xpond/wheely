@@ -52,8 +52,8 @@ a window, and Esc goes back. Backspace also goes back when the filter is empty.
 | `Enter` | open folder or file |
 | `→` `←` | into or out of a folder |
 | `Backspace` | delete, then up a folder |
-| Shift + move keys | scroll the preview |
-| `Space` | play or pause a video |
+| Shift + move keys | scroll the preview, or turn a 3D model |
+| `Space` | play or pause a video or song |
 | `Alt+M` | mute or unmute a video |
 | `Ctrl+X` `Ctrl+C` | take to move, or to copy; or copy dragged text |
 | `Ctrl+V` | put it here |

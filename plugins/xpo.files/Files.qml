@@ -115,14 +115,20 @@ Item {
   readonly property int lineHeight: Math.round(Style.font.subtitle * 1.75)
 
   readonly property int previewLimit: 262144
-  // What an entry previews as: "image", "video" or "". A handler of settledSel asks it of the entry,
-  // since it runs before the bindings below and would see the last entry's answer.
+  // What an entry previews as: "image", "video", "audio", "pdf", "model" or "". A handler of settledSel
+  // asks it of the entry, since it runs before the bindings below and would see the last entry's answer.
   function media(e) {
     return !e || e.isDir || e.missing ? ""
-      : FilesIndex.isImage(e.name) ? "image" : FilesIndex.isVideo(e.name) ? "video" : ""
+      : FilesIndex.isImage(e.name) ? "image" : FilesIndex.isVideo(e.name) ? "video"
+      : FilesIndex.isAudio(e.name) ? "audio" : FilesIndex.isPdf(e.name) ? "pdf" : FilesIndex.isModel(e.name) ? "model" : ""
   }
   readonly property bool showsImage: root.media(root.settledSel) === "image"
   readonly property bool showsVideo: root.media(root.settledSel) === "video"
+  readonly property bool showsAudio: root.media(root.settledSel) === "audio"
+  // balsam converts a model in its own process, but the shell still loads what it makes, in a time
+  // that grows with its size: past 128 MB, no preview.
+  readonly property bool showsModel: root.media(root.settledSel) === "model" && root.settledSel.size <= 134217728
+  readonly property bool showsPdf: root.media(root.settledSel) === "pdf"
   property string imageDims: ""
   FilesProcess {
     id: measurer
@@ -148,7 +154,7 @@ Item {
   readonly property bool showsMarkdown: !root.showsDiff && !!root.settledSel && !root.settledSel.isDir
                                         && !root.settledSel.missing && FilesIndex.isMarkdown(root.settledSel.name)
   readonly property string previewPath:
-    (root.settledSel && !root.settledSel.isDir && !root.settledSel.missing && !root.showsImage && !root.showsVideo
+    (root.settledSel && !root.settledSel.isDir && !root.settledSel.missing && !root.media(root.settledSel)
      && root.settledSel.size <= root.previewLimit) ? root.settledSel.path : ""
   // Keep the full file for safe editing. The preview lays out three screens of folder rows, over two of code,
   // and twice as many whenever scrolling nears their end.
@@ -258,7 +264,7 @@ Item {
     }
   }
   // Read whether shown or not, so the heading can count its lines. Only changed files have
-  // a diff; the rest, images and videos, keep their usual preview.
+  // a diff; the rest, and media of every kind, keep their usual preview.
   function readDiff() {
     differ.cancel()
     var e = root.settledSel
@@ -346,8 +352,17 @@ Item {
     : root.showsCode || root.previewBody || root.showsDiff ? ""
     : root.settledSel.missing ? "Deleted · Ctrl+D shows changes"
     : (root.showsVideo && preview.videoStatus !== Loader.Error) ? ""
+    : (root.showsAudio && preview.audioStatus !== Loader.Error) ? ""
+    // Past 8 MB, converting a model takes long enough to say so until it shows.
+    : (root.showsModel && !preview.modelFailed && !(preview.modelLoading && root.settledSel.size > 8388608)) ? ""
     : (root.showsImage && preview.imageStatus !== Image.Error) ? ""
+    : (root.showsPdf && !preview.pdfFailed) ? ""
     : FilesIndex.humanSize(root.settledSel.size) + "  ·  no preview"
+      + (root.media(root.settledSel) !== "model" ? ""
+         : !root.showsModel ? "\nOver 128 MB, too large to preview"
+         : preview.modelLoading ? "\nLarge model, it takes a moment to load"
+         : preview.modelNeeds ? "\nInstall " + preview.modelNeeds + " to preview 3D models"
+         : preview.modelPoints ? "\nA point cloud, not a mesh" : "")
 
   // Payloads may choose a start; otherwise use the stable home directory.
   // A popped-out window is raised instead, and keeps its place unless sent elsewhere.

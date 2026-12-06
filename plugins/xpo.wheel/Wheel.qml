@@ -180,7 +180,7 @@ Item {
     : root.listing ? MenuIndex.subfolderRows(root.subfolderPaths, root.query, root.home)
     // A bare `/` lists the files picked before, latest first, while the scan runs.
     : root.mode === "file" && !root.term ? MenuIndex.historyRows([], root.uses, root.home)
-    : root.mode === "file" ? root.fileResults
+    : root.mode === "file" ? MenuIndex.pastedFirst(root.pastedRow, root.fileResults)
     : root.mode === "calc" ? Calc.rows(root.term)
     : MenuIndex.search(root.editingRing ? root.index.filter(MenuIndex.pinnable) : root.index,
                        root.term, root.resultLimit, root.uses)
@@ -793,6 +793,20 @@ Item {
   // Scan lazily per open; cap depth to avoid large cache and SDK trees. Home and the added folders
   // scan apart, so a slow folder, such as a share still mounting, holds back only its own paths.
   property var fileResults: []
+  // A pasted path that exists leads the results, though the scan stops six folders down.
+  readonly property string pastedPath: root.mode === "file" ? MenuIndex.pastedPath(root.query) : ""
+  property var pastedRow: null
+  onPastedPathChanged: { root.pastedRow = null; pasted.running = false; Qt.callLater(root.checkPasted) }
+  function checkPasted() { if (root.pastedPath) pasted.running = true }
+  Process {
+    id: pasted
+    command: ["stat", "-c", "%F\t%n", "--", root.pastedPath]
+    stdout: StdioCollector { onStreamFinished: {
+      var cut = text.indexOf("\t"), path = text.slice(cut + 1).replace(/\n$/, "")
+      if (cut > 0 && path === root.pastedPath)
+        root.pastedRow = MenuIndex.fileRow(path + (text.slice(0, cut) === "directory" ? "/" : ""), root.home)
+    } }
+  }
   property var fileQueue: []
   property bool fileBusy: false
   property int fileRequest: 0

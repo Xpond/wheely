@@ -20,12 +20,6 @@ Rectangle {
     && player.mediaStatus !== MediaPlayer.LoadingMedia
     && player.mediaStatus !== MediaPlayer.NoMedia
 
-  function clock(ms) {
-    var s = Math.floor(ms / 1000), m = Math.floor(s / 60), h = Math.floor(m / 60)
-    return (h ? h + ":" + String(m % 60).padStart(2, "0") : String(m))
-      + ":" + String(s % 60).padStart(2, "0")
-  }
-
   function toggle() {
     if (!root.ready) return
     if (player.playing) player.pause()
@@ -114,7 +108,7 @@ Rectangle {
       }
 
       Text {
-        text: root.clock(seek.dragging ? seek.liveValue : player.position) + " / " + root.clock(player.duration)
+        text: FilesIndex.clock(seek.dragging ? seek.liveValue : player.position) + " / " + FilesIndex.clock(player.duration)
         color: Commons.Color.menu.text
         font.family: Style.font.menuFamily
         font.pixelSize: Style.font.caption
