@@ -358,8 +358,11 @@ Item {
     : (root.showsImage && preview.imageStatus !== Image.Error) ? ""
     : (root.showsPdf && !preview.pdfFailed) ? ""
     : FilesIndex.humanSize(root.settledSel.size) + "  ·  no preview"
-      + (!root.showsModel ? "" : preview.modelLoading ? "\nLarge model, it takes a moment to load"
-         : preview.modelNeeds ? "\nInstall " + preview.modelNeeds + " to preview 3D models" : "")
+      + (root.media(root.settledSel) !== "model" ? ""
+         : !root.showsModel ? "\nOver 128 MB, too large to preview"
+         : preview.modelLoading ? "\nLarge model, it takes a moment to load"
+         : preview.modelNeeds ? "\nInstall " + preview.modelNeeds + " to preview 3D models"
+         : preview.modelPoints ? "\nA point cloud, not a mesh" : "")
 
   // Payloads may choose a start; otherwise use the stable home directory.
   // A popped-out window is raised instead, and keeps its place unless sent elsewhere.
