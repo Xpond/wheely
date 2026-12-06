@@ -27,9 +27,9 @@ double-click to open, right-click for the menu, `Ctrl`/`Shift`+click to mark.
 | folder | its contents, with sizes and dates; the header adds the folder's total size |
 | image | the image, with its pixel size |
 | video | plays muted; `Space` pauses (`Shift+Space` types a space), `Alt+M` toggles sound, the fullsize button opens mpv |
-| audio (mp3, flac, wav, ogg, opus, m4a, aac) | its cover, title and artist over its waveform, which fills in as it plays; `Space` plays and pauses, a click on the waveform seeks |
+| audio (mp3, flac, wav, ogg, oga, opus, m4a, aac) | its cover, title and artist over its waveform, which fills in as it plays; `Space` plays and pauses, a click on the waveform seeks |
 | PDF | every page, drawn as it scrolls into view; `Shift+↑` `Shift+↓` scroll |
-| 3D model (glb, gltf, obj, stl, ply, fbx) | turns with a drag or `Shift`+arrows, zooms with the wheel; needs the optional `qt6-quick3d` and `assimp` |
+| 3D model (glb, gltf, obj, stl, ply, fbx) | turns with a drag or `Shift`+arrows, zooms with the wheel; needs the optional `qt6-quick3d` and `assimp`. Converted outside the shell: past 8 MB that takes a moment, which the preview says, and past 128 MB there is no preview |
 | Markdown | rendered |
 | other text | syntax highlighted, with line numbers |
 | anything else | its size |

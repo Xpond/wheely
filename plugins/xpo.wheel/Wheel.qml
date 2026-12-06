@@ -180,8 +180,7 @@ Item {
     : root.listing ? MenuIndex.subfolderRows(root.subfolderPaths, root.query, root.home)
     // A bare `/` lists the files picked before, latest first, while the scan runs.
     : root.mode === "file" && !root.term ? MenuIndex.historyRows([], root.uses, root.home)
-    : root.mode === "file" ? (root.pastedRow && !root.fileResults.some(r => r.path === root.pastedRow.path)
-                              ? [root.pastedRow].concat(root.fileResults) : root.fileResults)
+    : root.mode === "file" ? MenuIndex.pastedFirst(root.pastedRow, root.fileResults)
     : root.mode === "calc" ? Calc.rows(root.term)
     : MenuIndex.search(root.editingRing ? root.index.filter(MenuIndex.pinnable) : root.index,
                        root.term, root.resultLimit, root.uses)

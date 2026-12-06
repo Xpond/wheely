@@ -22,8 +22,8 @@ Item {
   Component.onDestruction: player.stop()
 
   // ffmpeg draws both as PNG data URLs: the embedded cover, if any, and the waveform in the accent.
-  FilesProcess { id: coverer; onFinished: (output, code) => root.cover = code || !output ? "" : "data:image/png;base64," + output }
-  FilesProcess { id: waver; onFinished: (output, code) => root.wave = code || !output ? "" : "data:image/png;base64," + output }
+  FilesProcess { id: coverer; onFinished: output => root.cover = output ? "data:image/png;base64," + output : "" }
+  FilesProcess { id: waver; onFinished: output => root.wave = output ? "data:image/png;base64," + output : "" }
   Component.onCompleted: {
     coverer.start(["sh", "-c", 'ffmpeg -v error -i "$1" -an -frames:v 1 -c:v png -f image2pipe - | base64 -w0', "sh", root.path])
     waver.start(["sh", "-c", 'ffmpeg -v error -i "$1" -filter_complex "aformat=channel_layouts=mono,showwavespic=s=1600x240:scale=sqrt:colors=$2"'
@@ -84,8 +84,7 @@ Item {
     }
     Text {
       anchors.horizontalCenter: parent.horizontalCenter
-      function clock(ms) { var s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") }
-      text: (player.playing ? "󰏤  " : "󰐊  ") + clock(player.position) + " / " + clock(player.duration)
+      text: (player.playing ? "󰏤  " : "󰐊  ") + FilesIndex.clock(player.position) + " / " + FilesIndex.clock(player.duration)
       color: Commons.Color.menu.text
       opacity: 0.6
       font.family: Style.font.menuFamily

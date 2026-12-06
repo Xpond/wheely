@@ -1,9 +1,8 @@
 import QtQuick
-import QtQuick.Window
 import qs.Commons
 
 // A PDF's pages in a column, each drawn by pdftoppm only once it scrolls near the view.
-// Pages take the first page's shape until drawn.
+// Every page takes the first page's shape; a page of another shape is fitted inside it.
 ListView {
   id: root
   property string path: ""
@@ -42,7 +41,7 @@ ListView {
     asynchronous: true
     FilesProcess {
       id: render
-      onFinished: (output, code) => page.source = code || !output ? "" : "data:image/png;base64," + output
+      onFinished: output => page.source = output ? "data:image/png;base64," + output : ""
     }
     Component.onCompleted: render.start(["sh", "-c",
       'pdftoppm -png -singlefile -f "$3" -l "$3" -scale-to-x "$2" -scale-to-y -1 "$1" | base64 -w0', "sh",

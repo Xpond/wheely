@@ -837,10 +837,16 @@ function fileRow(path, home) {
   }
 }
 
-// A pasted absolute path, its closing slashes dropped, or "" for a search term.
+// A pasted absolute path, its doubled and closing slashes dropped, or "" for a search term. `/` then
+// a paste doubles the first.
 function pastedPath(query) {
-  var q = String(query || "").trim()
-  return q.charAt(0) === "/" && q.indexOf("/", 1) > 0 ? q.replace(/(.)\/+$/, "$1") : ""
+  var q = String(query || "").trim().replace(/\/+/g, "/")
+  return q.charAt(0) === "/" && q.indexOf("/", 1) > 0 ? q.replace(/(.)\/$/, "$1") : ""
+}
+
+// The pasted path's row leads the results, which the scan may rank lower, and is not repeated.
+function pastedFirst(row, rows) {
+  return row ? [row].concat(rows.filter(function (r) { return r.path !== row.path })) : rows
 }
 
 // A directory's own path, or the directory holding a file.

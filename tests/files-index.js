@@ -17,6 +17,14 @@ for (const name of ["song.mp3", "SONG.FLAC", "a.b.opus", "voice.m4a"]) assert.eq
 for (const name of [".mp3", "mp3", "song.mp3.txt", "clip.mp4"]) assert.equal(F.isAudio(name), false, name)
 console.log("ok: audio names")
 
+for (const name of ["duck.glb", "PART.STL", "a.b.fbx"]) assert.equal(F.isModel(name), true, name)
+for (const name of [".glb", "glb", "duck.glb.txt", "duck.blend"]) assert.equal(F.isModel(name), false, name)
+console.log("ok: model names")
+
+for (const [ms, shown] of [[0, "0:00"], [65400, "1:05"], [3599999, "59:59"], [4500000, "1:15:00"]])
+  assert.equal(F.clock(ms), shown, String(ms))
+console.log("ok: a player's clock counts hours past the first")
+
 const buffer = bytes => Uint8Array.from(bytes).buffer
 const valid = [[], [0], [0x7f], [0xc2, 0x80], [0xdf, 0xbf], [0xe0, 0xa0, 0x80],
   [0xed, 0x9f, 0xbf], [0xef, 0xbb, 0xbf], [0xef, 0xbf, 0xbd], [0xf0, 0x90, 0x80, 0x80],

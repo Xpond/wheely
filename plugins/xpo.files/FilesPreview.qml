@@ -21,6 +21,7 @@ Item {
   readonly property int audioStatus: audio.status
   readonly property bool pdfFailed: !!pdf.item && pdf.item.failed
   readonly property bool modelFailed: model.status === Loader.Error || !!model.item && model.item.failed
+  readonly property bool modelLoading: !!model.item && model.item.loading
   // Both optional; what a failed model preview still needs, if anything.
   readonly property string modelNeeds: model.status === Loader.Error ? "qt6-quick3d and assimp"
     : !!model.item && model.item.noImporter ? "assimp" : ""
