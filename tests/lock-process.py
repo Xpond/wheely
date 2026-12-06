@@ -65,8 +65,17 @@ with tempfile.TemporaryDirectory(prefix="lock-process-") as directory:
         path = stubs / name
         path.write_text("#!/bin/sh\n" + command + "\n")
         path.chmod(0o755)
+    # Omarchy's sleep hook runs as is; only what it calls out to is stubbed, its shell IPC to this test's.
+    for name, command in [("omarchy-shell", f'exec quickshell ipc -p "{out}" call "$@"'),
+                          ("omarchy-setup-security-passwordless-login", "exit 1"),
+                          ("omarchy-hyprland-monitor-clamshell", "exit 0"), ("omarchy-i18n", 'echo "$@"'),
+                          ("omarchy-notification-send", "exit 0")]:
+        (stubs / name).write_text(f"#!/bin/sh\n{command}\n")
+        (stubs / name).chmod(0o755)
     logind = stubs / "busctl"
-    logind.write_text("#!/bin/sh\necho t 15000000\n")
+    # PreparingForSleep reads true while $HOME/preparing exists, as through a suspend's inhibitor delay.
+    logind.write_text('#!/bin/sh\ncase "$*" in *PreparingForSleep*) [ -e "$HOME/preparing" ] && echo b true || echo b false ;;\n'
+                      '*) echo t 15000000 ;; esac\n')
     logind.chmod(0o755)
     source = (lock / "Service.qml").read_text()
     source = source.replace("import QtQuick\n", "import QtQuick\nimport QtQuick.Window as QW\n")
@@ -77,7 +86,9 @@ with tempfile.TemporaryDirectory(prefix="lock-process-") as directory:
     source = source.replace("PanelWindow {", "QW.Window {\ntransientParent: null\nwidth: 1920; height: 1080\nproperty int frames: 0\nonFrameSwapped: if (++frames === 30) console.log(\"RENDERED\")")
     source = re.sub(r"^    (anchors \{ top:.*|WlrLayershell\..*|exclusionMode:.*)\n", "", source, flags=re.M)
     # Only the offscreen test contains this synthetic authentication entry point.
-    source = source.replace('target: "lock"', 'target: "lock"\nfunction authenticated(): string { root.driveOffThenUnlock(); return "ok" }')
+    source = source.replace('target: "lock"', 'target: "lock"\nfunction authenticated(): string { root.driveOffThenUnlock(); return "ok" }\n'
+                            'function typed(): string { root.wakeOnInput(); root.enteredPassword = "half"; return "ok" }\n'
+                            'function entered(): string { return JSON.stringify(root.enteredPassword) }')
     # The unlock names the delay it waited, which the design sets.
     source = qslog.patch(source, "    onTriggered: root.finishUnlock()",
                          '    onTriggered: { console.log("RELEASE_DELAY", interval); root.finishUnlock() }', exactly=True)
@@ -239,6 +250,34 @@ ShellRoot {
         until(lambda: not child_pid(), "unlock retained its worker")
         until(lambda: not list(home.glob("wake.*")), "worker exited before its wake command finished", timeout=3)
         print("ok: shell restart/crash reconnects, worker crash recovers, unlock/wake retires", flush=True)
+
+        # Omarchy's sleep hook holds a suspend until secure, asking again for any lock it does not see.
+        # A password in that wait keeps the lock: unlocked, the hook would lock again, and again.
+        (home / "preparing").touch()
+        hook = subprocess.Popen([omarchy / "bin/omarchy-system-sleep-lock"], env=env,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        until(lambda: status().get("sessionLocked"), "the sleep hook's lock never took hold")
+        assert ipc("authenticated", child=True) == "ok"
+        until(lambda: status()["lastEvent"] == "unlock: held for sleep", "an unlock went through a pending suspend")
+        # Typing on keeps the display from blanking until the hook lets the suspend go.
+        while hook.poll() is None:
+            assert ipc("typed", child=True) == "ok"
+            time.sleep(0.5)
+        assert hook.returncode == 0, "the sleep hook never saw the held lock secure"
+        assert status().get("locked") and shell_locked() and status()["lastEvent"] != "display: blank", status()
+        # Slept unblanked, the lock still hides its design on resume, for the first key to play it.
+        pid = child_pid()
+        os.kill(pid, signal.SIGSTOP)
+        time.sleep(4)
+        os.kill(pid, signal.SIGCONT)
+        until(lambda: status()["lastEvent"] == "display: lit by resume", "a resume left the typed-over design played out")
+        assert ipc("entered", child=True) == '""', "a resume kept the password typed before the sleep"
+        assert ipc("wake") == "ok"
+        until(lambda: status()["lastEvent"] == "display: wake", "the first input after resume did not replay the design")
+        (home / "preparing").unlink()
+        assert ipc("authenticated", child=True) == "ok"
+        until(lambda: not child_pid(), "unlock after the suspend retained its worker")
+        print("ok: a password during a pending suspend keeps the lock, and the design replays after it", flush=True)
 
         # At logind's own 5 s the sleep hook gives up after 4: secure is reported before that, and
         # without waiting for a blank, which input can put off for as long as it lasts.

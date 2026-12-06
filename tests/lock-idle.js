@@ -15,6 +15,8 @@ const scope = { Date: { now: () => now }, lockRequested: true, waking: false, un
   fingerprintPaused: false, fingerprintResumeTimer: { running: false },
   pauseFingerprint() {}, resumeFingerprint() {}, nudgeFingerprint() {},
   wakeProcess: { running: false }, blankProcess: { running: false },
+  // logind answers at once: no suspend pending.
+  sleepCheck: { get running() { return false }, set running(on) { if (on) scope.unlockUnlessSleeping(false) } },
   unlockTimer: { starts: 0, running: false, restart() { this.starts++; this.running = true }, stop() { this.running = false } },
   idleBlankTimer: { idleMs: 5000, resumeMs: Number(source.match(/resumeMs: (\d+)/)[1]), restart() { blankAt = now + this.interval }, stop() { blankAt = 0 } } }
 const display = { loadBackground: true, driving: false, tell(name) { if (name === "play") plays++ } }
@@ -28,7 +30,7 @@ Object.defineProperty(scope, "blanked", { get: () => hidden, set: value => {
 scope.root = scope
 for (const key of ["interval", "armedAt", "resumeMs"])
   Object.defineProperty(scope, key, { get: () => scope.idleBlankTimer[key] })
-for (const name of ["armBlankTimer", "runWake", "finishWake", "runBlank", "wakeOnInput", "driveOffThenUnlock", "noteSleepRequested"])
+for (const name of ["armBlankTimer", "runWake", "finishWake", "runBlank", "wakeOnInput", "driveOffThenUnlock", "unlockUnlessSleeping", "noteSleepRequested"])
   method(source, name, scope)
 function exit(process, handler) { process.running = false; vm.runInContext(handler, scope) }
 
