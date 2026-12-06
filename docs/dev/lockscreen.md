@@ -76,8 +76,10 @@ this lock has blanked, and `omarchy-system-sleep-lock` holds the suspend until i
 entrance is seen before the machine sleeps and the first key after it wakes a blank. Input puts
 the blank off, so the wait also ends seven seconds after the lock is secure, or sooner under a
 shorter logind delay (two seconds inside the hook's budget, so after two seconds at logind's
-5 s default): past the budget the hook would report a locked session as unsecured. A resume
-met while blanked lights the display by itself (a 1 s watch sees the wall clock jump), so that
+5 s default): past the budget the hook would report a locked session as unsecured. A password
+accepted while that suspend waits (logind's `PreparingForSleep`) keeps the lock: the hook would
+take the unlock for a lock never made and lock again. A resume lights the display by itself (a
+1 s watch sees the wall clock jump), hides the design and clears a half-typed password, so the
 first key plays the design on a lit panel instead of waiting out the monitor in the dark. The
 countdown pauses while the wake command runs, and an in-flight blank finishes before a
 queued wake starts. Input after a quiet second runs the wake scripts; steady typing or a

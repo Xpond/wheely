@@ -308,7 +308,18 @@ Item {
   // Authentication has already succeeded: the design plays its exit, then a timer
   // releases the lock whatever the animation does.
   function driveOffThenUnlock() {
+    if (!lockRequested || unlocking || sleepCheck.running) return
+    sleepCheck.running = true
+  }
+
+  // A suspend in its inhibitor delay keeps the lock: omarchy-system-sleep-lock would take an unlock
+  // for a lock never made and lock again, and the design's entrance still plays before the sleep.
+  function unlockUnlessSleeping(sleeping) {
     if (!lockRequested || unlocking) return
+    if (sleeping) {
+      logEvent("unlock: held for sleep")
+      return
+    }
     unlocking = true
     logEvent("unlock: driving off")
     unlockTimer.restart()
@@ -862,6 +873,13 @@ Item {
     }
   }
 
+  Process {
+    id: sleepCheck
+    command: ["busctl", "--timeout=1s", "get-property", "org.freedesktop.login1", "/org/freedesktop/login1",
+              "org.freedesktop.login1.Manager", "PreparingForSleep"]
+    stdout: StdioCollector { onStreamFinished: root.unlockUnlessSleeping(text.trim() === "b true") }
+  }
+
   Timer {
     id: unlockTimer
     // Each lock view sets this from its chosen design; keep a fallback if no view loads.
@@ -1004,14 +1022,15 @@ Item {
   }
 
   // A suspend leaves the display as the lock set it, off, and on a desktop nothing lights it again:
-  // the first input then waited out the monitor's own wake in the dark. A resume met while blanked
-  // lights the display at once, and leaves the design for that first input to play.
+  // the first input then waited out the monitor's own wake in the dark. A resume lights the display
+  // at once, and leaves the design for that first input to play: hidden too if typing kept it on.
+  // Whatever was typed before the sleep is gone, so the field waits empty.
   Process { id: lightProcess; command: wakeProcess.command }
   Timer {
-    id: blankedSleepWatch
+    id: resumeWatch
     interval: 1000
     repeat: true
-    running: root.blanked && !root.waking
+    running: root.lockRequested && !root.waking
     property double lastTickMs: 0
     onRunningChanged: lastTickMs = Date.now()
     onTriggered: {
@@ -1020,6 +1039,8 @@ Item {
       lastTickMs = now
       if (!slept) return
       root.logEvent("display: lit by resume")
+      root.enteredPassword = ""
+      root.blanked = true
       lightProcess.running = true
       root.armBlankTimer(idleBlankTimer.resumeMs)
     }
