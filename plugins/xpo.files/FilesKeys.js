@@ -65,8 +65,8 @@ function onKey(panel, ops, preview, event) {
   if (menu && (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier)))) {
     menu.openHere(); event.accepted = true; return
   }
-  if (event.key === Qt.Key_Space && panel.showsVideo && !event.modifiers) {
-    if (!event.isAutoRepeat) preview.toggleVideo()
+  if (event.key === Qt.Key_Space && (panel.showsVideo || panel.showsAudio) && !event.modifiers) {
+    if (!event.isAutoRepeat) preview.togglePlay()
     event.accepted = true
     return
   }

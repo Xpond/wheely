@@ -115,15 +115,16 @@ Item {
   readonly property int lineHeight: Math.round(Style.font.subtitle * 1.75)
 
   readonly property int previewLimit: 262144
-  // What an entry previews as: "image", "video", "pdf", "model" or "". A handler of settledSel asks
-  // it of the entry, since it runs before the bindings below and would see the last entry's answer.
+  // What an entry previews as: "image", "video", "audio", "pdf", "model" or "". A handler of settledSel
+  // asks it of the entry, since it runs before the bindings below and would see the last entry's answer.
   function media(e) {
     return !e || e.isDir || e.missing ? ""
       : FilesIndex.isImage(e.name) ? "image" : FilesIndex.isVideo(e.name) ? "video"
-      : FilesIndex.isPdf(e.name) ? "pdf" : FilesIndex.isModel(e.name) ? "model" : ""
+      : FilesIndex.isAudio(e.name) ? "audio" : FilesIndex.isPdf(e.name) ? "pdf" : FilesIndex.isModel(e.name) ? "model" : ""
   }
   readonly property bool showsImage: root.media(root.settledSel) === "image"
   readonly property bool showsVideo: root.media(root.settledSel) === "video"
+  readonly property bool showsAudio: root.media(root.settledSel) === "audio"
   readonly property bool showsModel: root.media(root.settledSel) === "model"
   readonly property bool showsPdf: root.media(root.settledSel) === "pdf"
   property string imageDims: ""
@@ -349,6 +350,7 @@ Item {
     : root.showsCode || root.previewBody || root.showsDiff ? ""
     : root.settledSel.missing ? "Deleted · Ctrl+D shows changes"
     : (root.showsVideo && preview.videoStatus !== Loader.Error) ? ""
+    : (root.showsAudio && preview.audioStatus !== Loader.Error) ? ""
     : (root.showsModel && !preview.modelFailed) ? ""
     : (root.showsImage && preview.imageStatus !== Image.Error) ? ""
     : (root.showsPdf && !preview.pdfFailed) ? ""

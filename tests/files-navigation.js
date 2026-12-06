@@ -293,12 +293,16 @@ console.log("ok: typing during a landing cancels it")
 // Space plays a selected video; Shift+Space still types.
 let toggles = 0, mutes = 0
 const viewer = { filter: "movie", index: 7, editing: false, naming: "", listShown: true, showsVideo: true }
-const viewKey = keymap("plugins/xpo.files/FilesKeys.js", viewer, { doomed: "" }, { toggleVideo() { toggles++ }, toggleMute() { mutes++ } })
+const viewKey = keymap("plugins/xpo.files/FilesKeys.js", viewer, { doomed: "" }, { togglePlay() { toggles++ }, toggleMute() { mutes++ } })
 viewKey("Key_Space", 0, " ")
 assert.deepEqual([toggles, viewer.filter, viewer.index], [1, "movie", 7], "Space did not toggle the video")
 viewKey("Key_Space", 1 << 25, " ")
 assert.deepEqual([toggles, viewer.filter], [1, "movie "], "Shift+Space did not type a space")
-console.log("ok: Space plays a selected video, Shift+Space types")
+viewer.showsVideo = false; viewer.showsAudio = true
+viewKey("Key_Space", 0, " ")
+assert.deepEqual([toggles, viewer.filter], [2, "movie "], "Space did not toggle the song")
+viewer.showsVideo = true; viewer.showsAudio = false
+console.log("ok: Space plays a selected video or song, Shift+Space types")
 viewKey("Key_M", 1 << 27, "m")
 assert.deepEqual([mutes, viewer.filter], [1, "movie "], "Alt+M did not toggle the sound")
 viewKey("Key_M", 0, "m")

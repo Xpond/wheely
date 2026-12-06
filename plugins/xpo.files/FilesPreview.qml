@@ -18,6 +18,7 @@ Item {
   readonly property real paneHeight: scroller.height
   readonly property int imageStatus: scrollerImage.status
   readonly property int videoStatus: video.status
+  readonly property int audioStatus: audio.status
   readonly property bool pdfFailed: !!pdf.item && pdf.item.failed
   readonly property bool modelFailed: model.status === Loader.Error || !!model.item && model.item.failed
   // Both optional; what a failed model preview still needs, if anything.
@@ -136,7 +137,7 @@ Item {
 
   function resetScroll() { scroller.contentY = 0; scroller.contentX = 0 }
 
-  function toggleVideo() { const player = video.item as FilesVideo; if (player) player.toggle() }
+  function togglePlay() { const player = (video.item as FilesVideo) || audio.item; if (player) player.toggle() }
   function toggleMute() { const player = video.item as FilesVideo; if (player) player.muted = !player.muted }
 
   function scrollTo(fraction) {
@@ -529,6 +530,13 @@ Item {
   }
 
   Loader {
+    id: audio
+    anchors.fill: parent
+    readonly property string path: root.panel.showsAudio ? root.panel.settledSel.path : ""
+    onPathChanged: setSource(path ? "FilesAudio.qml" : "", { path: path })
+  }
+
+  Loader {
     id: pdf
     anchors.fill: parent
     readonly property string path: root.panel.showsPdf ? root.panel.settledSel.path : ""
@@ -585,6 +593,7 @@ Item {
     readonly property bool overText: root.panel.showsCode || root.panel.showsMarkdown
     anchors.fill: scroller
     enabled: !root.panel.editing && !root.panel.showsVideo && !root.panel.showsModel && !root.panel.showsPdf
+             && !root.panel.showsAudio
     hoverEnabled: true
     cursorShape: overText ? Qt.IBeamCursor : Qt.ArrowCursor
     onPressed: mouse => { if (overText) root.pickAt(mouse.x, mouse.y, mouse.modifiers & Qt.ShiftModifier) }

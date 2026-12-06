@@ -13,6 +13,10 @@ for (const name of ["doc.pdf", "DOC.PDF", "a.b.pdf"]) assert.equal(F.isPdf(name)
 for (const name of [".pdf", "pdf", "doc.pdf.txt", "doc.pdfx"]) assert.equal(F.isPdf(name), false, name)
 console.log("ok: pdf names")
 
+for (const name of ["song.mp3", "SONG.FLAC", "a.b.opus", "voice.m4a"]) assert.equal(F.isAudio(name), true, name)
+for (const name of [".mp3", "mp3", "song.mp3.txt", "clip.mp4"]) assert.equal(F.isAudio(name), false, name)
+console.log("ok: audio names")
+
 const buffer = bytes => Uint8Array.from(bytes).buffer
 const valid = [[], [0], [0x7f], [0xc2, 0x80], [0xdf, 0xbf], [0xe0, 0xa0, 0x80],
   [0xed, 0x9f, 0xbf], [0xef, 0xbb, 0xbf], [0xef, 0xbf, 0xbd], [0xf0, 0x90, 0x80, 0x80],
