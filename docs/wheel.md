@@ -34,7 +34,7 @@ A row with a keybinding shows its keys last; on the selected row, keys that do n
 |---|---|
 | anything | everything above |
 | `workspace` | every open window; `workspace 2` the ones on 2 |
-| `/` | files and folders under home and any folders you add |
+| `/` | files and folders under home and any folders you add; a pasted full path that exists, however deep |
 | `=` | a calculation; `Enter` copies the answer |
 | `help` | the manual; `Enter` shows it on one screen |
 | `wheely settings` | the wheel's settings |

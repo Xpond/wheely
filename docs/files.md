@@ -27,6 +27,8 @@ double-click to open, right-click for the menu, `Ctrl`/`Shift`+click to mark.
 | folder | its contents, with sizes and dates; the header adds the folder's total size |
 | image | the image, with its pixel size |
 | video | plays muted; `Space` pauses (`Shift+Space` types a space), `Alt+M` toggles sound, the fullsize button opens mpv |
+| PDF | every page, drawn as it scrolls into view; `Shift+↑` `Shift+↓` scroll |
+| 3D model (glb, gltf, obj, stl, ply, fbx) | turns with a drag or `Shift`+arrows, zooms with the wheel; needs the optional `qt6-quick3d` and `assimp` |
 | Markdown | rendered |
 | other text | syntax highlighted, with line numbers |
 | anything else | its size |

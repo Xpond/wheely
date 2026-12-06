@@ -23,3 +23,8 @@ assert.equal(M.pathPayload(`${home}/a/`), JSON.stringify({ dir: `${home}/a` }),
 
 assert.equal(M.keyOf(M.fileRow(`${home}/a.txt`, home)), `file:${home}/a.txt`, "a file is not counted by its path")
 console.log("ok: sigils strip once, file rows name themselves and their folder, payloads and use keys follow the path")
+
+for (const [query, path] of [["/home/u/a/b.glb", "/home/u/a/b.glb"], ["  /home/u/models/ ", "/home/u/models"],
+                             ["/home/u//", "/home/u"], ["/notes", ""], ["/", ""], ["notes/a", ""]])
+  assert.equal(M.pastedPath(query), path, query)
+console.log("ok: a pasted absolute path is taken as written, a search term is not")

@@ -9,6 +9,10 @@ for (const name of ["app.ts", "module.mts", "photo.gif", "clip.mp4.txt", "mp4", 
   assert.equal(F.isVideo(name), false, name)
 console.log("ok: video formats preserve text and image previews")
 
+for (const name of ["doc.pdf", "DOC.PDF", "a.b.pdf"]) assert.equal(F.isPdf(name), true, name)
+for (const name of [".pdf", "pdf", "doc.pdf.txt", "doc.pdfx"]) assert.equal(F.isPdf(name), false, name)
+console.log("ok: pdf names")
+
 const buffer = bytes => Uint8Array.from(bytes).buffer
 const valid = [[], [0], [0x7f], [0xc2, 0x80], [0xdf, 0xbf], [0xe0, 0xa0, 0x80],
   [0xed, 0x9f, 0xbf], [0xef, 0xbb, 0xbf], [0xef, 0xbf, 0xbd], [0xf0, 0x90, 0x80, 0x80],

@@ -156,6 +156,8 @@ var IMAGE = { png: 1, jpg: 1, jpeg: 1, gif: 1, webp: 1, bmp: 1,
 var VIDEO = { mp4: 1, m4v: 1, mkv: 1, webm: 1, mov: 1, avi: 1, mpg: 1, mpeg: 1,
               ogv: 1, wmv: 1, flv: 1, "3gp": 1, "3g2": 1, m2ts: 1, vob: 1 }
 
+var MODEL = { glb: 1, gltf: 1, obj: 1, stl: 1, ply: 1, fbx: 1 }
+
 // StyledText lays code out an order of magnitude faster than rich text. Drop the
 // last newline, break lines as drawnText() does, and keep other whitespace as written,
 // through entities StyledText cannot collapse. highlight.py applies the same rules.
@@ -385,6 +387,15 @@ function isMarkdown(name) {
 function isImage(name) {
   var cut = String(name).lastIndexOf(".")
   return cut > 0 && IMAGE[String(name).slice(cut + 1).toLowerCase()] === 1
+}
+
+function isModel(name) {
+  var cut = String(name).lastIndexOf(".")
+  return cut > 0 && MODEL[String(name).slice(cut + 1).toLowerCase()] === 1
+}
+
+function isPdf(name) {
+  return /.\.pdf$/i.test(String(name))
 }
 
 function isVideo(name) {

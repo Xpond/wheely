@@ -18,6 +18,11 @@ Item {
   readonly property real paneHeight: scroller.height
   readonly property int imageStatus: scrollerImage.status
   readonly property int videoStatus: video.status
+  readonly property bool pdfFailed: !!pdf.item && pdf.item.failed
+  readonly property bool modelFailed: model.status === Loader.Error || !!model.item && model.item.failed
+  // Both optional; what a failed model preview still needs, if anything.
+  readonly property string modelNeeds: model.status === Loader.Error ? "qt6-quick3d and assimp"
+    : !!model.item && model.item.noImporter ? "assimp" : ""
   property alias editorText: editor.text
   readonly property string lineNumbers:
     root.panel.editing ? FilesIndex.numbers(editor.text)
@@ -115,12 +120,16 @@ Item {
     gutter.forceLayout()
   }
 
+  // A PDF scrolls its pages; a model turns, Up and Down tilting it, Left and Right spinning it.
   function scrollBy(dy) {
+    if (pdf.item) return pdf.item.scrollBy(dy)
+    if (model.item) return model.item.turn(dy > 0 ? 15 : -15, 0)
     scroller.contentY = Util.clamp(scroller.contentY + dy, 0,
                                    Math.max(0, scroller.contentHeight - scroller.height))
   }
 
   function scrollAcross(dx) {
+    if (model.item) return model.item.turn(0, dx > 0 ? -15 : 15)
     scroller.contentX = Util.clamp(scroller.contentX + dx, 0,
                                    Math.max(0, scroller.contentWidth - scroller.width))
   }
@@ -131,6 +140,7 @@ Item {
   function toggleMute() { const player = video.item as FilesVideo; if (player) player.muted = !player.muted }
 
   function scrollTo(fraction) {
+    if (pdf.item) return fraction ? pdf.item.positionViewAtEnd() : pdf.item.positionViewAtBeginning()
     // The end of a partly laid out file waits for the rest.
     if (fraction === 1 && root.panel.previewCut) {
       root.pendingAt = 1
@@ -518,10 +528,26 @@ Item {
     onLoaded: (item as FilesVideo).fullsize.connect(function(path, position) { root.panel.openVideo(path, position) })
   }
 
+  Loader {
+    id: pdf
+    anchors.fill: parent
+    readonly property string path: root.panel.showsPdf ? root.panel.settledSel.path : ""
+    onPathChanged: setSource(path ? "FilesPdf.qml" : "", { path: path })
+  }
+
+  // Untyped, so a shell without Qt Quick 3D fails only this Loader.
+  Loader {
+    id: model
+    anchors.fill: parent
+    readonly property string path: root.panel.showsModel ? root.panel.settledSel.path : ""
+    onPathChanged: setSource(path ? "FilesModel.qml" : "", { path: path })
+  }
+
   Text {
     anchors.centerIn: parent
     visible: !!root.panel.previewNote
     text: root.panel.previewNote
+    horizontalAlignment: Text.AlignHCenter
     color: Commons.Color.menu.text
     opacity: 0.45
     font.family: Style.font.menuFamily
@@ -558,7 +584,7 @@ Item {
     id: pointer
     readonly property bool overText: root.panel.showsCode || root.panel.showsMarkdown
     anchors.fill: scroller
-    enabled: !root.panel.editing && !root.panel.showsVideo
+    enabled: !root.panel.editing && !root.panel.showsVideo && !root.panel.showsModel && !root.panel.showsPdf
     hoverEnabled: true
     cursorShape: overText ? Qt.IBeamCursor : Qt.ArrowCursor
     onPressed: mouse => { if (overText) root.pickAt(mouse.x, mouse.y, mouse.modifiers & Qt.ShiftModifier) }

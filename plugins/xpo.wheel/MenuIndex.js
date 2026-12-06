@@ -837,6 +837,12 @@ function fileRow(path, home) {
   }
 }
 
+// A pasted absolute path, its closing slashes dropped, or "" for a search term.
+function pastedPath(query) {
+  var q = String(query || "").trim()
+  return q.charAt(0) === "/" && q.indexOf("/", 1) > 0 ? q.replace(/(.)\/+$/, "$1") : ""
+}
+
 // A directory's own path, or the directory holding a file.
 function dirOf(path) {
   var p = String(path)

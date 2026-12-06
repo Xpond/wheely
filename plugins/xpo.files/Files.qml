@@ -115,14 +115,17 @@ Item {
   readonly property int lineHeight: Math.round(Style.font.subtitle * 1.75)
 
   readonly property int previewLimit: 262144
-  // What an entry previews as: "image", "video" or "". A handler of settledSel asks it of the entry,
-  // since it runs before the bindings below and would see the last entry's answer.
+  // What an entry previews as: "image", "video", "pdf", "model" or "". A handler of settledSel asks
+  // it of the entry, since it runs before the bindings below and would see the last entry's answer.
   function media(e) {
     return !e || e.isDir || e.missing ? ""
-      : FilesIndex.isImage(e.name) ? "image" : FilesIndex.isVideo(e.name) ? "video" : ""
+      : FilesIndex.isImage(e.name) ? "image" : FilesIndex.isVideo(e.name) ? "video"
+      : FilesIndex.isPdf(e.name) ? "pdf" : FilesIndex.isModel(e.name) ? "model" : ""
   }
   readonly property bool showsImage: root.media(root.settledSel) === "image"
   readonly property bool showsVideo: root.media(root.settledSel) === "video"
+  readonly property bool showsModel: root.media(root.settledSel) === "model"
+  readonly property bool showsPdf: root.media(root.settledSel) === "pdf"
   property string imageDims: ""
   FilesProcess {
     id: measurer
@@ -148,7 +151,7 @@ Item {
   readonly property bool showsMarkdown: !root.showsDiff && !!root.settledSel && !root.settledSel.isDir
                                         && !root.settledSel.missing && FilesIndex.isMarkdown(root.settledSel.name)
   readonly property string previewPath:
-    (root.settledSel && !root.settledSel.isDir && !root.settledSel.missing && !root.showsImage && !root.showsVideo
+    (root.settledSel && !root.settledSel.isDir && !root.settledSel.missing && !root.media(root.settledSel)
      && root.settledSel.size <= root.previewLimit) ? root.settledSel.path : ""
   // Keep the full file for safe editing. The preview lays out three screens of folder rows, over two of code,
   // and twice as many whenever scrolling nears their end.
@@ -346,8 +349,11 @@ Item {
     : root.showsCode || root.previewBody || root.showsDiff ? ""
     : root.settledSel.missing ? "Deleted · Ctrl+D shows changes"
     : (root.showsVideo && preview.videoStatus !== Loader.Error) ? ""
+    : (root.showsModel && !preview.modelFailed) ? ""
     : (root.showsImage && preview.imageStatus !== Image.Error) ? ""
+    : (root.showsPdf && !preview.pdfFailed) ? ""
     : FilesIndex.humanSize(root.settledSel.size) + "  ·  no preview"
+      + (root.showsModel && preview.modelNeeds ? "\nInstall " + preview.modelNeeds + " to preview 3D models" : "")
 
   // Payloads may choose a start; otherwise use the stable home directory.
   // A popped-out window is raised instead, and keeps its place unless sent elsewhere.
