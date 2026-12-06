@@ -8,8 +8,7 @@ ListView {
   property string path: ""
   property int pages: 0
   property real aspect: 1.414
-  property bool read: false
-  readonly property bool failed: root.read && root.pages === 0
+  property bool failed: false
 
   clip: true
   spacing: Style.spacing.md
@@ -27,7 +26,7 @@ ListView {
       var pages = output.match(/^Pages:\s+(\d+)/m), size = output.match(/^Page size:\s+([\d.]+) x ([\d.]+)/m)
       if (size) root.aspect = size[2] / size[1]
       root.pages = pages ? +pages[1] : 0
-      root.read = true
+      root.failed = !root.pages
     }
   }
   Component.onCompleted: info.start(["pdfinfo", root.path])
