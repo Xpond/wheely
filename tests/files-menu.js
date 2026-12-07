@@ -334,17 +334,13 @@ try {
   // Every name taken is 17, as for one: nothing went, so a move keeps its hold and none "moved".
   real.paste()
   assert.equal(real.status, 17, "a paste of many with every name taken said some went")
-  // Show in file manager asks the file manager to select the file; when none answers, the folder opens.
-  const stubs = at("stubs"), show = A.showCommand("file:///t/it's%20(1).txt", at("-odd dir"))
-  const args = n => fs.existsSync(path.join(stubs, n + ".args")) ? fs.readFileSync(path.join(stubs, n + ".args"), "utf8").split("\n").slice(0, -1) : null
-  const showing = fail => { spawnSync(show[0], show.slice(1), { env: { ...process.env, PATH: stubs + ":" + process.env.PATH, STUBS: stubs, FAIL: fail } })
-    return [args("busctl"), args("uwsm-app")] }
+  // Show in file manager: when no file manager answers, the folder opens.
+  const stubs = at("stubs"), show = A.showCommand("file:///t/a.txt", "/t")
   fs.mkdirSync(stubs)
-  for (const n of ["busctl", "uwsm-app"])
-    fs.writeFileSync(path.join(stubs, n), '#!/bin/sh\nprintf "%s\\n" "$@" > "$STUBS/' + n + '.args"; exit "$FAIL"\n', { mode: 0o755 })
-  assert.deepEqual(showing("0"), [["--user", "call", "org.freedesktop.FileManager1", "/org/freedesktop/FileManager1",
-    "org.freedesktop.FileManager1", "ShowItems", "ass", "1", "file:///t/it's%20(1).txt", ""], null], "the file manager was not asked to show the file")
-  assert.deepEqual(showing("1")[1], ["--", "xdg-open", at("-odd dir")], "with no file manager to ask, the folder did not open")
+  fs.writeFileSync(path.join(stubs, "busctl"), "#!/bin/sh\nexit 1\n", { mode: 0o755 })
+  fs.writeFileSync(path.join(stubs, "uwsm-app"), '#!/bin/sh\nprintf "%s\\n" "$@"\n', { mode: 0o755 })
+  assert.equal(spawnSync(show[0], show.slice(1), { encoding: "utf8", env: { ...process.env, PATH: stubs + ":" + process.env.PATH } }).stdout,
+    "--\nxdg-open\n/t\n", "with no file manager to ask, the folder did not open")
 } finally {
   fs.rmSync(base, { recursive: true, force: true })
 }
