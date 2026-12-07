@@ -728,10 +728,9 @@ Item {
     folder: "file://" + root.listedDir
     showDirsFirst: true
     showHidden: root.showHidden
-    // Ready gates both initial loads and later count changes. A file's new size or date changes no count.
+    // Ready gates both initial loads and later count changes.
     onStatusChanged: root.reread()
     onCountChanged: root.reread()
-    onDataChanged: root.reread()
   }
   readonly property bool unlisted: !root.entries.length
                                    && (listedFolder.count > 0 || root.unreadable === root.listedDir)
