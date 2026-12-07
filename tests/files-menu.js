@@ -341,6 +341,12 @@ try {
   fs.writeFileSync(path.join(stubs, "uwsm-app"), '#!/bin/sh\nprintf "%s\\n" "$@"\n', { mode: 0o755 })
   assert.equal(spawnSync(show[0], show.slice(1), { encoding: "utf8", env: { ...process.env, PATH: stubs + ":" + process.env.PATH } }).stdout,
     "--\nxdg-open\n/t\n", "with no file manager to ask, the folder did not open")
+  // Run in a terminal runs the script in its folder, even as the terminal gets it: through uwsm-app, whose
+  // systemd unit replaces every ${...} in an argument with nothing.
+  fs.writeFileSync(at("-odd dir", "go.sh"), '#!/bin/sh\npwd > ran\n', { mode: 0o755 })
+  const run = A.runCommand(at("-odd dir", "go.sh")).slice(1).map(a => a.replace(/\$\{[^}]*\}/g, "")), ran = at("-odd dir", "ran")
+  spawnSync(run[0], run.slice(1), { input: "\n" })
+  assert.equal(fs.existsSync(ran) && fs.readFileSync(ran, "utf8"), at("-odd dir") + "\n", "the script did not run in its folder")
 } finally {
   fs.rmSync(base, { recursive: true, force: true })
 }

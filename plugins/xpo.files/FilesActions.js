@@ -81,11 +81,12 @@ function openWithCommand(app, path) {
                       : ["uwsm-app", "--", "gtk-launch", app.id + ".desktop", path]
 }
 
-// A script runs in its own folder, and its window stays until Enter so its output can be read.
+// A script runs in its own folder, and its window stays until Enter so its output can be read. The folder
+// goes as an argument of its own: the terminal starts through uwsm-app, whose systemd unit empties any ${...}.
 function runCommand(path) {
   return ["omarchy-launch-tui", "bash", "-c",
-          'cd -- "${1%/*}" && "$1"; printf "\\n[exit %s] Enter closes this window" "$?"; read -r _',
-          "run", path]
+          'cd -- "$1" && "$2"; printf "\\n[exit %s] Enter closes this window" "$?"; read -r _',
+          "run", path.slice(0, path.lastIndexOf("/")) || "/", path]
 }
 
 // An entry selected in its folder, by whichever file manager serves org.freedesktop.FileManager1, as
