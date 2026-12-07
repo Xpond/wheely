@@ -31,9 +31,9 @@ const menu = (entry, extra) => A.tree(Object.assign({ panel, ops, entry, many: n
 // What each kind of entry is offered.
 const apps = [{ id: "imv", name: "imv" }, { id: "nvim", name: "Neovim", terminal: true, command: ["nvim"] }]
 const image = menu(file("photo.jpg"), { image: true, apps, preferred: "imv", peers: ["laptop"] })
-assert.equal(ids(image), "open with[with:imv with:nvim] nautilus | share[localsend to:laptop clip pixels] "
+assert.equal(ids(image), "open with[with:imv with:nvim] manager | share[localsend to:laptop clip pixels] "
   + "convert[as:jpg-high as:jpg-medium as:jpg-low as:png-high as:png-medium as:png-low] wallpaper "
-  + "compress[pack.zip pack.tar.zst] | cut copy duplicate rename link | path props trash | here[new terminal nautilus | hidden by:name by:date by:size window]")
+  + "compress[pack.zip pack.tar.zst] | cut copy duplicate rename link | path props trash | here[new terminal manager | hidden by:name by:date by:size window]")
 assert.equal(find(image, "with").sub[0].hint, "default", "the default app is not marked")
 assert.equal(ids(find(menu(file("clip.mkv"), { video: true }), "convert").sub), "as:mp4-4k as:mp4-1080p as:mp4-720p as:gif-4k as:gif-1080p as:gif-720p")
 assert.ok(!find(find(menu(file("clip.mkv"), { video: true }), "share").sub, "pixels"), "a video offers Copy image")
@@ -66,7 +66,7 @@ for (const id of ["cut", "copy", "rename", "duplicate", "link", "trash", "compre
   assert.ok(!root.split(/[ \[\]]/).includes(id), "a root's row offers " + id)
 assert.equal(ids(menu(file("a.txt"), { apps: null })).split(" ")[1], "with[looking]")
 assert.ok(find(menu(file("a.txt"), { apps: null }), "with").sub[0].off, "the wait for apps can be chosen")
-assert.equal(ids(menu(null)), "new terminal nautilus | hidden by:name by:date by:size window")
+assert.equal(ids(menu(null)), "new terminal manager | hidden by:name by:date by:size window")
 for (const rows of [image, folder, script, menu(null), menu(file("x"), { apps: [] })]) {
   const s = ids(rows)
   assert.ok(!/^\||\|$|\| \||\[\||\|\]/.test(s), "a stray separator in " + s)
@@ -82,6 +82,13 @@ assert.equal(find(into, "into").label, "Move a.txt into docs")
 assert.equal(find(into, "paste").label, "Move a.txt here")
 assert.ok(!find(menu(file("a.txt", { path: held.items[0].path, isDir: true }), { held }), "into"), "a folder offered into itself")
 assert.equal(find(menu(null, { held: { ...held, move: false } }), "paste").label, "Copy a.txt here")
+
+// Show in file manager: a file or a folder selected in its folder, and the listed folder opened.
+calls.length = 0
+for (const e of [file("photo.jpg"), file("docs", { isDir: true })]) find(menu(e, { urls: ["file://" + e.path] }), "manager").run()
+find(menu(null), "manager").run()
+assert.deepEqual(calls, [["launch", ...A.showCommand("file:///home/t/d/photo.jpg", "/home/t/d")],
+  ["launch", ...A.showCommand("file:///home/t/d/docs", "/home/t/d")], ["launch", "uwsm-app", "--", "xdg-open", "/home/t/d"]])
 
 // The rows run what they say. Trash asks twice and stays open in between.
 calls.length = 0
@@ -117,7 +124,7 @@ console.log("ok: the menu offers each kind of entry its own rows, and each row r
 const marks = [file("a.jpg"), file("b.jpg"), file("docs", { isDir: true })]
 const many = menu(null, { many: marks, peers: ["laptop"], urls: marks.map(e => "file://" + e.path) })
 assert.equal(ids(many), "count | share[localsend clip] compress[pack.zip pack.tar.zst] | cut copy unmark | path trash "
-  + "| here[new terminal nautilus | hidden by:name by:date by:size window]")
+  + "| here[new terminal manager | hidden by:name by:date by:size window]")
 assert.deepEqual([find(many, "count").label, find(many, "count").off, find(many, "trash").label], ["3 items", true, "Trash 3 items"])
 assert.equal(find(find(many, "compress").sub, "pack.zip").label, "d.zip", "many are not archived after their folder")
 assert.equal(find(find(menu(null, { many: marks, dir: "/home/t/d/" }), "compress").sub, "pack.zip").label, "d.zip",
@@ -327,6 +334,17 @@ try {
   // Every name taken is 17, as for one: nothing went, so a move keeps its hold and none "moved".
   real.paste()
   assert.equal(real.status, 17, "a paste of many with every name taken said some went")
+  // Show in file manager asks the file manager to select the file; when none answers, the folder opens.
+  const stubs = at("stubs"), show = A.showCommand("file:///t/it's%20(1).txt", at("-odd dir"))
+  const args = n => fs.existsSync(path.join(stubs, n + ".args")) ? fs.readFileSync(path.join(stubs, n + ".args"), "utf8").split("\n").slice(0, -1) : null
+  const showing = fail => { spawnSync(show[0], show.slice(1), { env: { ...process.env, PATH: stubs + ":" + process.env.PATH, STUBS: stubs, FAIL: fail } })
+    return [args("busctl"), args("uwsm-app")] }
+  fs.mkdirSync(stubs)
+  for (const n of ["busctl", "uwsm-app"])
+    fs.writeFileSync(path.join(stubs, n), '#!/bin/sh\nprintf "%s\\n" "$@" > "$STUBS/' + n + '.args"; exit "$FAIL"\n', { mode: 0o755 })
+  assert.deepEqual(showing("0"), [["--user", "call", "org.freedesktop.FileManager1", "/org/freedesktop/FileManager1",
+    "org.freedesktop.FileManager1", "ShowItems", "ass", "1", "file:///t/it's%20(1).txt", ""], null], "the file manager was not asked to show the file")
+  assert.deepEqual(showing("1")[1], ["--", "xdg-open", at("-odd dir")], "with no file manager to ask, the folder did not open")
 } finally {
   fs.rmSync(base, { recursive: true, force: true })
 }

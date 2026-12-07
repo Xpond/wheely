@@ -106,7 +106,7 @@ Right-click a row, or the path for the folder. With marks, it acts on them all.
 | Run in a terminal | run a script, or make it executable |
 | Open in a terminal | a terminal in that folder |
 | Duplicate… Make link… | a copy or link beside it |
-| Show in Nautilus | open it in Nautilus |
+| Show in file manager | open it in your file manager |
 | Properties | kind, size, permissions, owner and dates; `Esc` closes |
 | Current folder | new, paste, sort, hidden, terminal |
 
