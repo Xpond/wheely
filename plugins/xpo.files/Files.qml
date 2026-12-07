@@ -734,10 +734,14 @@ Item {
   }
   readonly property bool unlisted: !root.entries.length
                                    && (listedFolder.count > 0 || root.unreadable === root.listedDir)
+  // The selection's file while the folder is read again, so a row new above it does not move it.
+  property var kept: null
   function relist() {
     root.relistDue = false
     relistSoon.stop()
+    root.kept = root.sel
     root.entries = FilesIndex.snapshot(listedFolder, root.listedDir)
+    root.kept = null
   }
   // A folder entered lists at once. One that changes in bursts, as under a copy, is read again at
   // most every 150 ms, and while the panel is hidden only once it shows.
@@ -834,10 +838,10 @@ Item {
   }
 
   onRowsChanged: {
-    // A folder change shifts the rows; an open edit, naming or menu stays on its file, and a menu on an
-    // entry of a folder's preview on that folder.
+    // A folder change shifts the rows; the selection, an open edit, naming or menu stays on its file, and a
+    // menu on an entry of a folder's preview on that folder.
     var keep = root.menu.open ? (root.menu.aside ? root.settledSel : root.menu.entry)
-      : root.editing || (root.naming && root.naming !== "new") ? root.settledSel : null
+      : root.editing || (root.naming && root.naming !== "new") ? root.settledSel : root.kept
     var held = keep ? root.rows.findIndex(e => e.path === keep.path) : -1
     if (held >= 0) root.index = held
     else if (root.index >= root.rows.length) root.index = 0

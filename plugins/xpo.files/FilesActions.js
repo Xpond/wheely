@@ -181,9 +181,10 @@ function tree(c) {
     media && sub("convert", "Convert for sharing", CONVERSIONS[c.image ? "image" : "video"].map(function (f) {
       return row("as:" + f.join("-"), f[0].toUpperCase() + " · " + f[1], "", function () {
         var out = convertTarget(e.path, f[0], f[1])
+        // The transcoder writes the copy in place, which a folder is never told of: the touch after it is.
         o.run(["sh", "-c", TAKEN, "files", e.path, out],
               { name: out.slice(out.lastIndexOf("/") + 1), done: "converting " + e.name, fail: "convert failed",
-                then: ["omarchy-transcode", e.path, f[0], f[1]] }) }) })),
+                then: ["sh", "-c", 'omarchy-transcode "$1" "$2" "$3"; touch -c -- "$4"', "files", e.path, f[0], f[1], out] }) }) })),
     media && row("wallpaper", "Set as wallpaper", "", function () {
       o.run(["omarchy-theme-bg-set", e.path], { done: "wallpaper set", fail: "could not set the wallpaper" }) }),
     stem && row("extract", "Extract here", "", function () {
