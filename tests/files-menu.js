@@ -327,6 +327,12 @@ try {
   // Every name taken is 17, as for one: nothing went, so a move keeps its hold and none "moved".
   real.paste()
   assert.equal(real.status, 17, "a paste of many with every name taken said some went")
+  // Run in a terminal runs the script in its folder, even as the terminal gets it: through uwsm-app, whose
+  // systemd unit replaces every ${...} in an argument with nothing.
+  fs.writeFileSync(at("-odd dir", "go.sh"), '#!/bin/sh\npwd > ran\n', { mode: 0o755 })
+  const run = A.runCommand(at("-odd dir", "go.sh")).slice(1).map(a => a.replace(/\$\{[^}]*\}/g, "")), ran = at("-odd dir", "ran")
+  spawnSync(run[0], run.slice(1), { input: "\n" })
+  assert.equal(fs.existsSync(ran) && fs.readFileSync(ran, "utf8"), at("-odd dir") + "\n", "the script did not run in its folder")
 } finally {
   fs.rmSync(base, { recursive: true, force: true })
 }
