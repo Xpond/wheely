@@ -88,6 +88,13 @@ function runCommand(path) {
           "run", path]
 }
 
+// An entry selected in its folder, by whichever file manager serves org.freedesktop.FileManager1, as
+// Folio and Nautilus do; with none to answer, the folder opens in the default app.
+function showCommand(url, dir) {
+  return ["sh", "-c", 'busctl --user call org.freedesktop.FileManager1 /org/freedesktop/FileManager1 org.freedesktop.FileManager1 ' +
+          'ShowItems ass 1 "$1" "" || exec uwsm-app -- xdg-open "$2"', "files", url, dir]
+}
+
 var FILE_PROBE = '[ -f "$1" ] && [ -x "$1" ] && echo executable; ' +
   't=$(gio info -a standard::content-type "$1" 2>/dev/null | sed -n "s/^ *standard::content-type: //p"); ' +
   '[ -n "$t" ] && LC_ALL=C gio mime "$t" 2>/dev/null; '
@@ -156,7 +163,7 @@ function tree(c) {
     file && c.editable && row("edit", "Edit", "ctrl+e", function () { p.edit() }),
     file && c.script && c.executable && row("run", "Run in a terminal", "", function () { o.launch(runCommand(e.path)) }),
     one && e.isDir && row("terminal", "Open in a terminal", "", function () { o.terminal(e.path) }),
-    one && row("nautilus", "Show in Nautilus", "", function () { o.launch(["uwsm-app", "--", "nautilus", "--select", e.path]) }),
+    one && row("manager", "Show in file manager", "", function () { o.launch(showCommand(c.urls[0], dir)) }),
     SEP,
     // Taildrop is a row for each device online, not a menu of its own: no menu opens two deep, where
     // the menus before it leave it no room.
@@ -216,7 +223,7 @@ function folderRows(c) {
     row("new", "New file or folder…", "ctrl+shift+n", function () { p.beginNew() }),
     c.held && pasteRow(c),
     row("terminal", "Open in a terminal", "ctrl+enter", function () { o.terminal(c.dir) }),
-    row("nautilus", "Show in Nautilus", "", function () { o.launch(["uwsm-app", "--", "nautilus", "--new-window", c.dir]) }),
+    row("manager", "Show in file manager", "", function () { o.launch(["uwsm-app", "--", "xdg-open", c.dir]) }),
     SEP,
     row("hidden", c.showHidden ? "Hide hidden files" : "Show hidden files", "ctrl+h", function () { p.showHidden = !c.showHidden })
   ].concat([["name", "Sort by name"], ["date", "Sort newest first"], ["size", "Sort largest first"]].map(function (s) {

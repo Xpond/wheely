@@ -88,7 +88,7 @@ the path or the empty space below the rows for the folder itself.
 
 | selection | adds |
 |---|---|
-| any entry | Open with, Show in Nautilus, Share, Compress, Duplicate, Make link |
+| any entry | Open with, Show in file manager, Share, Compress, Duplicate, Make link |
 | image | Convert for sharing, Set as wallpaper, and Copy image under Share |
 | video | Convert for sharing, Set as wallpaper |
 | archive | Extract here |
