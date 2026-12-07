@@ -533,6 +533,46 @@ esac
   } }
 ''', expected=(r"QFileSystemWatcher::removePath: path is empty$",))
 
+    # A file new above the selection, as a conversion's copy, leaves the selection on its file; one
+    # written in place lists at its size once touched, as a conversion's copy is when it is done.
+    (base / "converting").mkdir()
+    (base / "converting" / "clip.mp4").write_bytes(b"x" * 10)
+    run("files-relist-keeps-selection", '''
+  property bool showHidden: false
+  property bool shown: true
+  property string listedDir: ''' + json.dumps(str(base / "converting")) + '''
+  property var entries: []
+  property string unreadable: ""
+  readonly property var rows: FilesIndex.ordered(root.entries, "name")
+  property int index: 0
+  readonly property var sel: root.index >= 0 && root.index < root.rows.length ? root.rows[root.index] : null
+  property var settledSel: null
+  property string pending: ""
+  property string naming: ""
+  property bool editing: false
+  property var menu: ({ open: false })
+''' + block(files, r"  FolderListModel \{\n    id: listedFolder") + block(files, r"^  readonly property bool unlisted:.*?\n  function reread\(") \
+        + block(files, r"  function claimPending\(") + block(files, r"  onRowsChanged: \{") + '''
+  Process { id: write; command: ["sh", "-c", ': > "$1/clip-720p.mp4"', "t", root.listedDir] }
+  Process { id: done; command: ["sh", "-c", 'head -c 5000 /dev/zero > "$1/clip-720p.mp4"; sleep 0.5; touch "$1/clip-720p.mp4"', "t", root.listedDir] }
+  function fail(why) { console.error("FAIL", why); Qt.exit(1) }
+  Timer { interval: 300; running: true; onTriggered: {
+    if (!root.sel || root.sel.name !== "clip.mp4") return root.fail("clip.mp4 is not selected")
+    write.running = true
+    appeared.start()
+  } }
+  Timer { id: appeared; interval: 600; onTriggered: {
+    if (root.rows.length !== 2 || root.rows[0].name !== "clip-720p.mp4") return root.fail("the copy is not listed above")
+    if (root.sel.name !== "clip.mp4") return root.fail("the selection moved to " + root.sel.name)
+    done.running = true
+    grown.start()
+  } }
+  Timer { id: grown; interval: 1500; onTriggered: {
+    if (root.rows[0].size !== 5000) return root.fail("the finished copy lists at " + root.rows[0].size + " bytes")
+    console.log("PASS"); Qt.quit()
+  } }
+''', expected=(r"QFileSystemWatcher::removePath: path is empty$",))
+
     # Counting marks the filter hides stays quick in a big folder: V4 builds a Set of 20k paths in
     # over a second.
     run("hidden-marks-scale", '''

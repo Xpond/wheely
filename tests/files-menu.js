@@ -278,9 +278,16 @@ try {
   calls.length = 0
   find(find(menu(file("p.jpg", { path: at("out", "p.jpg") }), { image: true }), "convert").sub, "as:jpg-medium").run()
   const [, check, about] = calls[0]
-  assert.deepEqual([about.name, about.then], ["p-medium.jpg", ["omarchy-transcode", at("out", "p.jpg"), "jpg", "medium"]])
+  assert.equal(about.name, "p-medium.jpg")
   assert.equal(sh(check).status, 0)
-  fs.writeFileSync(at("out", "p-medium.jpg"), "x")
+  // Then the transcoder writes the copy in place, as Omarchy's does, and the copy is touched after it, so the
+  // folder lists it at its size.
+  fs.mkdirSync(at("bin")); fs.writeFileSync(at("bin", "omarchy-transcode"),
+    '#!/bin/sh\nprintf "%s " "$@" > "${1%.*}-$3.$2"; touch -d 2000-01-01 "${1%.*}-$3.$2"\n', { mode: 0o755 })
+  spawnSync(about.then[0], about.then.slice(1), { env: { ...process.env, PATH: at("bin") + ":" + process.env.PATH } })
+  assert.equal(fs.readFileSync(at("out", "p-medium.jpg"), "utf8"), at("out", "p.jpg") + " jpg medium ", "the transcoder was not run")
+  assert.ok(fs.statSync(at("out", "p-medium.jpg")).mtime.getFullYear() > 2000, "the copy was not touched after the transcoder")
+  fs.rmSync(at("bin"), { recursive: true })
   assert.equal(sh(check).status, 17, "a conversion would overwrite")
 
   // Duplicate copies and Make link points, each under the name typed, and neither overwrites.
