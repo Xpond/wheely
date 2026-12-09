@@ -91,8 +91,9 @@ Item {
   readonly property var skipped: root.savedSkipped || MenuIndex.SKIPPED
   // Off, every panel opens beside its bar widget; the shell reads [wheely] panels from shell.toml.
   readonly property bool panelsCentered: Commons.Color.shellValues["wheely.panels"] !== "native"
-  // On, the wallpaper's near things move more than its far ones; its parallax reads [wheely] depth
-  // from shell.toml. Off until turned on, and the first time, the row asks before downloading.
+  // On, the wallpaper moves in depth with the cursor and workspace switches; its parallax reads
+  // [wheely] depth from shell.toml. Off until turned on, and the first time, the row asks before
+  // downloading.
   readonly property bool depthOn: Commons.Color.shellValues["wheely.depth"] === "on"
   // While the download runs, or once it has failed, the depth row says so.
   property string depthState: ""

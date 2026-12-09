@@ -162,8 +162,11 @@ const { M, wheelSource, binding, derive } = require("./wheel-source.js")
   dp.depthOn = true; dp.edit({ setting: "depth" })
   assert.equal(parseShell(depthFile.raw)["wheely.depth"], "off", "depth did not turn off")
   const depthRule = 'Color.shellValues["wheely.depth"] === "on"'
-  assert.ok(wheelSource.includes(depthRule) && read("background/Parallax.qml").includes(depthRule),
-    "the wallpaper reads another key than the wheel writes")
+  const parallax = read("background/Parallax.qml")
+  assert.ok(wheelSource.includes(depthRule) && parallax.includes(depthRule), "the wallpaper reads another key than the wheel writes")
+  // Off is Omarchy's still wallpaper: no layer to zoom it, no cursor followed, no switch kicked.
+  for (const gate of ["layer.enabled: root.depthOn", "HoverHandler { id: hover; enabled: root.depthOn }", "if (depthOn && lastWorkspace"])
+    assert.ok(parallax.includes(gate), "off still moves the wallpaper: " + gate)
 
   // Recording: a modifier alone waits, plain Esc or Backspace gives up, Enter saves only a candidate,
   // and any other press is judged. shortcutOf's names are checked against real Qt in runtime.py.

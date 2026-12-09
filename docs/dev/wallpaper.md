@@ -8,8 +8,9 @@ plugin, the depth maps, the decisions that were measured, and the traps.
 - `patches/shell/plugins/background/Background.qml` adds one `Loader` to each screen's panel. It
   loads `background/Parallax.qml` (linked as `~/.local/share/wheely/background/`) and hands it the
   panel, the wallpaper shown, and the three items that draw it: the base image, the outgoing frame
-  and the incoming one. Parallax.qml reparents them into one layer-enabled item, so whatever the
-  plugin draws, a still or the reveal between two, reaches `parallax.frag` as one texture. The
+  and the incoming one. Parallax.qml reparents them into one item, layered while Wallpaper depth is
+  on, so whatever the plugin draws, a still or the reveal between two, reaches `parallax.frag` as one
+  texture. Off, the item draws unlayered and nothing is tracked: Omarchy's own wallpaper. The
   plugin's transitions, its decode sizes and the lock's share of them stay as they are. Without the
   file, the Loader fails and the items draw where they were.
 - The view, `cam`, is the cursor's offset from the centre plus a glide that each workspace switch
@@ -37,8 +38,10 @@ The model runs in `~/.local/share/wheely/depth/venv`. Parallax.qml starts the he
 ## The setting and prefetch
 
 Wallpaper depth in wheely settings writes `[wheely] depth = "on"` or `"off"` to shell.toml, which
-the shell hands every reader as `Color.shellValues["wheely.depth"]`. Parallax.qml binds its
-request key to it, so turning depth on asks for the map on screen at once. Turning it on asks
+the shell hands every reader as `Color.shellValues["wheely.depth"]`. Parallax.qml binds its layer,
+its hover and its request key to it, so turning depth on starts the motion and asks for the map on
+screen at once, and turning it off leaves a still wallpaper. Until a map arrives, the wallpaper
+moves as one flat layer. Turning it on asks
 `wheely-depth installed` first. That imports onnxruntime in the environment, so one a Python
 upgrade broke counts as missing. When it is missing, the row asks before `wheely-depth install`
 downloads anything. The download runs in the wheel's process, carries on after the wheel

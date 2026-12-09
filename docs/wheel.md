@@ -66,7 +66,7 @@ Type `wheely settings`; `Enter` changes one without closing the wheel.
 | Wheely ring | edit which slices the ring shows (below) |
 | Backdrop | how much the backdrop blurs and dims the desktop |
 | Centered panels | bar panels centered over the backdrop, or beside their widget |
-| Wallpaper depth | near things in the wallpaper move more than far ones; the first time, it says what it downloads |
+| Wallpaper depth | the wallpaper moves in 3D with the cursor and workspace switches; the first time, it says what it downloads |
 | Searched folders | more folders for `/` to search |
 | Skipped folders | folders `/` never searches |
 | Wheely history | your past picks |

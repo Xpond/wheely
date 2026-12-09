@@ -4,11 +4,11 @@ import Quickshell.Io
 import qs.Commons as Commons
 
 // The desktop wallpaper in depth, loaded by Omarchy's background plugin (patched
-// Background.qml). The plugin hands over the layers that draw its wallpaper, and they draw
-// through parallax.frag: the scene leans as the cursor crosses the bare desktop and glides
-// with each workspace switch. With Wallpaper depth on in wheely settings, a depth map from
-// wheely-depth moves near things more than far ones; without one the wallpaper moves as one
-// layer. Nothing draws while nothing moves.
+// Background.qml). The plugin hands over the layers that draw its wallpaper. With Wallpaper
+// depth on in wheely settings they draw through parallax.frag: the scene leans as the cursor
+// crosses the bare desktop and glides with each workspace switch, near things moving more than
+// far ones by a depth map from wheely-depth; while a map is being made, it moves as one layer.
+// Off, they draw as Omarchy's own. Nothing draws while nothing moves.
 Item {
   id: root
 
@@ -32,7 +32,7 @@ Item {
   readonly property int workspace: panel ? Hyprland.monitorFor(panel.screen)?.activeWorkspace?.id ?? 0 : 0
   property int lastWorkspace: 0
   onWorkspaceChanged: {
-    if (lastWorkspace > 0 && workspace > 0 && workspace !== lastWorkspace && panel.visible)
+    if (depthOn && lastWorkspace > 0 && workspace > 0 && workspace !== lastWorkspace && panel.visible)
       glideTarget = Math.max(-1.2, Math.min(1.2, glideTarget + (workspace > lastWorkspace ? -1 : 1)))
     if (workspace > 0) lastWorkspace = workspace
   }
@@ -43,7 +43,7 @@ Item {
 
   anchors.fill: parent
 
-  HoverHandler { id: hover }
+  HoverHandler { id: hover; enabled: root.depthOn }
 
   FrameAnimation {
     running: !root.settled && root.panel !== null && root.panel.visible
@@ -66,7 +66,7 @@ Item {
   Item {
     id: scene
     anchors.fill: parent
-    layer.enabled: true
+    layer.enabled: root.depthOn
     // Sampled zoomed and between pixels, so filtered.
     layer.smooth: true
     layer.effect: ShaderEffect {
@@ -81,8 +81,8 @@ Item {
     }
   }
 
-  // [wheely] depth in shell.toml: on, this wallpaper's depth map, cropped as this screen shows
-  // it, is asked for, and asked again as soon as depth is turned on.
+  // [wheely] depth in shell.toml. On, this wallpaper's depth map, cropped as this screen shows
+  // it, is asked for at once.
   readonly property bool depthOn: Commons.Color.shellValues["wheely.depth"] === "on"
   readonly property string screenSize: width > 0 && height > 0 ? Math.round(width) + "x" + Math.round(height) : ""
   readonly property string depthKey: depthOn && screenSize && path && !Commons.Util.isVideoPath(path)
