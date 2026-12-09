@@ -18,18 +18,19 @@ const { M, wheelSource, binding, derive } = require("./wheel-source.js")
   const rows = M.withBindings(M.settingRows("SUPER + A", false, [], M.SKIPPED, 0, true, "CTRL + SPACE"), M.bindRows(records), {})
   for (const query of ["wheely settings", "wheel", "preferences"])
     assert.deepEqual(M.search(rows, query, 40, {}).map(r => r.setting).filter(s => s !== "history").sort(),
-      ["backdrop", "folders", "forget", "panels", "pause", "ring", "shortcut", "skipped"], query)
+      ["backdrop", "depth", "folders", "forget", "panels", "pause", "ring", "shortcut", "skipped"], query)
   assert.deepEqual(M.search(rows, "wheely settings", 40, {}).filter(r => r.setting === "history"), [],
     "history passed for a setting")
   for (const [setting, queries] of Object.entries({ shortcut: ["wheely shortcut", "shortcut", "keybind"],
        pause: ["wallpaper pause", "pause", "wheelie", "tidal"],
        ring: ["wheely ring", "ring", "slices", "pin"], backdrop: ["backdrop", "blur", "dim"], folders: ["searched folders"],
        skipped: ["skip"], forget: ["forget", "clear picks"], panels: ["centered panels", "panels", "center"],
+       depth: ["wallpaper depth", "depth", "parallax"],
        history: ["history", "wheely history", "recent"] }))
     for (const query of queries) assert.equal(M.search(rows, query, 40, {})[0]?.setting, setting, query + " misses its row")
   assert.equal(M.indexOfEntry(M.settingRows("ALT + SPACE", false, [], M.SKIPPED, 0, true), rows[0]), 0, "saving a key lost the row")
   assert.deepEqual(M.settingRows("SUPER + A", true, ["/mnt"], ["a", "b"], 57, false).map(r => r.trail),
-    ["SUPER + A", "Custom", "", "Off", "Home + 1", "2", "57", "57"])
+    ["SUPER + A", "Custom", "", "Off", "Off", "Home + 1", "2", "57", "57"])
   // Either animated theme exposes the shared pause key, including when installed alone.
   const wh = { shortcut: "SUPER + A", pauseKey: "ALT + P", uses: {}, folders: [], skipped: [], themeText: "White\n" }
   derive(wh, "animatedThemeInstalled", "picks", "settingRows")
@@ -130,6 +131,39 @@ const { M, wheelSource, binding, derive } = require("./wheel-source.js")
   const panelRule = 'Commons.Color.shellValues["wheely.panels"] !== "native"'
   const keyboardPanel = read("patches/shell/Ui/KeyboardPanel.qml")
   assert.ok(wheelSource.includes(panelRule) && keyboardPanel.includes(panelRule), "the panels read another key than the wheel writes")
+
+  // Wallpaper depth flips [wheely] depth, which the wallpaper's parallax reads. Off, it turns on at once
+  // when its model is here; when not, the row says what it downloads, and only Enter downloads it.
+  const depthFile = { raw: "", text() { return this.raw }, setText(raw) { this.raw = raw } }
+  const depthCheck = { running: false }, depthInstall = { running: false }
+  const dp = { depthOn: false, depthState: "", editing: "", opened: true, windowed: false }
+  for (const name of ["edit", "setDepth", "depthChecked", "downloadDepth", "depthInstalled"])
+    dp[name] = method(wheelSource, name, { root: dp, shellFile: depthFile, MenuIndex: M, depthCheck, depthInstall })
+  derive(dp, "depthTrail", "editValue", "editNote")
+  const depthKey = keymap("plugins/xpo.wheel/MenuKeys.js", dp)
+  dp.edit({ setting: "depth" })
+  assert.ok(depthCheck.running && !depthInstall.running, "turning depth on did not first ask whether its model is here")
+  dp.depthChecked(0)
+  assert.equal(parseShell(depthFile.raw)["wheely.depth"], "on", "a model already here did not turn depth on at once")
+  dp.depthChecked(1)
+  assert.deepEqual([dp.editing, dp.editValue, dp.editNote],
+    ["depth", "Download onnxruntime + model", "52 MB · enter downloads"],
+    "the first time, the row did not say what it downloads")
+  for (const key of ["Key_Escape", "Key_Backspace"]) {
+    dp.editing = "depth"; depthKey(key)
+    assert.deepEqual([dp.editing, depthInstall.running], ["", false], key + " downloaded the model")
+  }
+  dp.editing = "depth"; depthKey("Key_Return")
+  assert.deepEqual([dp.editing, depthInstall.running, dp.depthTrail], ["", true, "Downloading"], "enter did not download")
+  dp.depthInstalled(1)
+  assert.equal(dp.depthTrail, "Failed", "a failed download did not say so")
+  depthFile.raw = ""; dp.depthInstalled(0)
+  assert.deepEqual([dp.depthState, parseShell(depthFile.raw)["wheely.depth"]], ["", "on"], "a finished download left depth off")
+  dp.depthOn = true; dp.edit({ setting: "depth" })
+  assert.equal(parseShell(depthFile.raw)["wheely.depth"], "off", "depth did not turn off")
+  const depthRule = 'Color.shellValues["wheely.depth"] === "on"'
+  assert.ok(wheelSource.includes(depthRule) && read("background/Parallax.qml").includes(depthRule),
+    "the wallpaper reads another key than the wheel writes")
 
   // Recording: a modifier alone waits, plain Esc or Backspace gives up, Enter saves only a candidate,
   // and any other press is judged. shortcutOf's names are checked against real Qt in runtime.py.

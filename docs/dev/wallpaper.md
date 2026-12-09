@@ -1,0 +1,99 @@
+# Wallpaper depth: internals
+
+Maintainer notes for [wallpaper depth](../wallpaper.md): how it fits into Omarchy's background
+plugin, the depth maps, the decisions that were measured, and the traps.
+
+## How it fits together
+
+- `patches/shell/plugins/background/Background.qml` adds one `Loader` to each screen's panel. It
+  loads `background/Parallax.qml` (linked as `~/.local/share/wheely/background/`) and hands it the
+  panel, the wallpaper shown, and the three items that draw it: the base image, the outgoing frame
+  and the incoming one. Parallax.qml reparents them into one layer-enabled item, so whatever the
+  plugin draws, a still or the reveal between two, reaches `parallax.frag` as one texture. The
+  plugin's transitions, its decode sizes and the lock's share of them stay as they are. Without the
+  file, the Loader fails and the items draw where they were.
+- The view, `cam`, is the cursor's offset from the centre plus a glide that each workspace switch
+  kicks. A HoverHandler gives the cursor only while it is over the bare desktop: windows and other
+  layers take the pointer. Both ease in a FrameAnimation that stops once they settle, so nothing
+  draws at rest. Video backgrounds hide the panel; a switch behind one is not kicked.
+- The shader zooms in 8% and, for each pixel, finds the source whose shifted position lands on it,
+  in four fixed-point steps. Content moves by `cam × SHIFT × (depth − FOCUS)`. With `FOCUS` 0.25
+  the sky drifts a little against the cursor and the ground moves the most. A blurred map keeps the
+  steps converging.
+
+## Depth maps
+
+`wheely-depth IMAGE WxH` prints a map for a screen of that size, making it first if needed. The
+map is cropped the way the panel shows the wallpaper (scaled to cover, centred, as
+`PreserveAspectCrop`), so the shader samples it at the screen's own coordinates and needs no size
+uniform. Maps are 960 pixels on the long side, 8-bit grey, near edges dilated and then blurred:
+moving, they stretch what lies behind them, not themselves. They are keyed by the file's content
+and the screen's aspect, so a theme's copy of a wallpaper finds the original's map, and screens of
+one shape share one, made under a lock.
+
+The model runs in `~/.local/share/wheely/depth/venv`. Parallax.qml starts the helper at `nice 19`.
+`tests/depth.py` runs it against a stub model whose depth is the picture's brightness.
+
+## The setting and prefetch
+
+Wallpaper depth in wheely settings writes `[wheely] depth = "on"` or `"off"` to shell.toml, which
+the shell hands every reader as `Color.shellValues["wheely.depth"]`. Parallax.qml binds its
+request key to it, so turning depth on asks for the map on screen at once. Turning it on asks
+`wheely-depth installed` first. That imports onnxruntime in the environment, so one a Python
+upgrade broke counts as missing. When it is missing, the row asks before `wheely-depth install`
+downloads anything. The download runs in the wheel's process, carries on after the wheel
+closes, and turns depth on when it ends. `tests/wheel-settings.js` walks each step.
+
+After the map on screen, `wheely-depth prefetch` maps the theme's other stills, one at a time
+under the same lock. It runs when depth turns on, when the shell starts, and when
+`current/theme.name` changes. Cached stills cost only their hashes: 0.05 s for four 4K WebPs.
+
+## Decisions
+
+- **The decode stays at screen size.** Decoding 8% larger would keep the zoomed wallpaper as sharp
+  as Omarchy's, but the lock's designs request the screen's size from the shared pixmap cache, and
+  would decode a second copy. The zoom costs a little sharpness instead.
+- **int8 model.** On five stock wallpapers, its maps are within 0.3–1.1% of fp32's (mean
+  difference) on photos and paintings, and 4.7% on the abstract `0-dot-hands`, where every variant
+  guesses. Same speed on CPU, a quarter of the download.
+- **A private venv, not Arch's package.** `python-onnxruntime-cpu` pulls in scipy and sympy, about
+  300 MB that inference never uses. The venv is 92 MB, sharing the system's numpy, and needs no
+  root. ImageMagick, which the shell already needs, decodes and writes the images, so Pillow is not
+  needed either.
+- **Videos are left to OWE.** OWE decodes and presents video in its own process. Its lock feed can
+  bring frames into QML, but copies each one from the GPU to shared memory and back for as long as
+  the video shows. The better route is parallax in OWE's own video shader, which already takes
+  `uv_offset` and `uv_scale`, with the view sent over its socket: a proposal for omacom/owe.
+
+## Traps
+
+- A `vector2d` uniform bound to an image's size, where the image finished loading while the
+  ShaderEffect was still being created, reached the shader as zero although QML read 1018×573; a
+  later change to another uniform did arrive. It was not chased further: the map's crop removed the
+  need for a size uniform. `textureSize()` is no way around it, since `qsb --qt6` also builds GLSL
+  ES 1.00, which lacks it.
+- In Parallax.qml a bare `Color` was not Commons' singleton: `Color.shellValues` read as undefined.
+  So it imports Commons only qualified, and writes `Commons.Color`, as the stock files do.
+- A signal handler cannot be a bare `for` statement (`onLayersChanged: for (...) ...`): the file
+  fails to parse, the Loader fails, and the wallpaper silently stays stock.
+
+## Measurements
+
+i7-8700K (12 threads), GTX 1080 Ti, one 1920×1080 screen at 120 Hz. CPU is the share of one thread;
+medians of three interleaved 8-second rounds, moving the cursor with `wlrctl` (a `hyprctl` warp
+sends no hover). The GPU's power state moves on its own, so its watts vary by a few between rounds.
+
+| state | shell | Hyprland | GPU load | GPU power |
+|---|---|---|---|---|
+| at rest | 0.0% | 0.0% | 0% | 15 W |
+| cursor moving over the bare desktop | 8.4% | 10.2% | 20% | 23 W |
+| the same motion over a window | 0.0% | 3.4% | 0% | 18.5 W |
+
+Drawing costs about 8% of a thread in the shell, 7% in Hyprland, a fifth of the GPU at a low clock,
+and 4.5 W. It runs while the cursor moves over the desktop and about 2.5 s after each workspace
+switch. Switching every 2.5 s measured the same as constant motion.
+
+Depth maps, at `nice 19`: a new one takes 2.2 s and about 4 threads (45% of the machine), and its
+helper peaks at 545 MB while the model runs; a cached one 0.05 s. Prefetching a theme's 9 stills
+with none cached took 22 s. A map is about 50 KB on disk. In memory: one screen-sized layer (8 MB at
+1080p) and the map.

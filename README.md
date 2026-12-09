@@ -24,6 +24,9 @@ https://github.com/user-attachments/assets/ae1dd625-12f5-46b3-b646-ba1e9c9a67e1
   [Guide](docs/centered-panels.md)
 - **Lock screen**: six designs, picked in the wheel under Style › Lockscreen Designs.
   [Guide](docs/lockscreen.md)
+- **Wallpaper depth**: the wallpaper leans as the cursor crosses the desktop and glides with
+  workspace switches; with optional depth, near things move more than far ones.
+  [Guide](docs/wallpaper.md)
 
 ## Install
 

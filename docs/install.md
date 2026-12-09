@@ -20,9 +20,10 @@ Run from your Omarchy session, `install.sh`:
 - links `plugins/` into `~/.config/omarchy/plugins/` and registers them in
   `~/.config/omarchy/shell.json`
 - appends a marked block (keybinds, layer rules, blur) to `~/.config/hypr/hyprland.lua`
-- links four helpers and a shell-launch wrapper directory into `~/.local/bin`
-- links the lock-screen designs in `lock/` into `~/.local/share/wheely/`
-- patches eight shell files
+- links six helpers and a shell-launch wrapper directory into `~/.local/bin`
+- links the lock-screen designs in `lock/` and the wallpaper parallax in `background/` into
+  `~/.local/share/wheely/`
+- patches nine shell files
 - installs a post-update hook, and restarts the shell
 
 A file or folder of your own where a plugin's link goes stops it before anything changes.
@@ -66,8 +67,9 @@ Omarchy's own until wheely is updated for it (`git pull && ./install.sh`).
 ## Revert
 
 `./revert.sh` removes the hook, plugins, Hyprland block and helper links, puts back Omarchy's
-original shell files, and unlinks the lock-screen designs and forgets the chosen one after a
-successful restore, then restarts the shell. It also works from a TTY or over SSH when the
+original shell files, and unlinks the lock-screen designs and the wallpaper parallax, forgets the
+chosen design and deletes the depth model and maps after a successful restore, then restarts the
+shell. It also works from a TTY or over SSH when the
 desktop will not start.
 
 Originals are checked against pacman's checksums before they are written, and a shell file
