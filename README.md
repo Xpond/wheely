@@ -25,7 +25,8 @@ https://github.com/user-attachments/assets/ae1dd625-12f5-46b3-b646-ba1e9c9a67e1
 - **Lock screen**: six designs, picked in the wheel under Style › Lockscreen Designs.
   [Guide](docs/lockscreen.md)
 - **Wallpaper depth**: turned on in wheely settings, the wallpaper leans in 3D as the cursor
-  crosses the desktop and glides with workspace switches. [Guide](docs/wallpaper.md)
+  crosses the desktop, lighting the dust around it, and glides with workspace switches.
+  [Guide](docs/wallpaper.md)
 
 ## Install
 

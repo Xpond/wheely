@@ -164,8 +164,9 @@ const { M, wheelSource, binding, derive } = require("./wheel-source.js")
   const depthRule = 'Color.shellValues["wheely.depth"] === "on"'
   const parallax = read("background/Parallax.qml")
   assert.ok(wheelSource.includes(depthRule) && parallax.includes(depthRule), "the wallpaper reads another key than the wheel writes")
-  // Off is Omarchy's still wallpaper: no layer to zoom it, no cursor followed, no switch kicked.
-  for (const gate of ["layer.enabled: root.depthOn", "HoverHandler { id: hover; enabled: root.depthOn }", "if (depthOn && lastWorkspace"])
+  // Off is Omarchy's still wallpaper: no layer to zoom it, no cursor or click followed, no switch kicked.
+  for (const gate of ["layer.enabled: root.depthOn", "HoverHandler { id: hover; enabled: root.depthOn }",
+                      "PointHandler {\n    enabled: root.depthOn", "if (depthOn && lastWorkspace"])
     assert.ok(parallax.includes(gate), "off still moves the wallpaper: " + gate)
 
   // Recording: a modifier alone waits, plain Esc or Backspace gives up, Enter saves only a candidate,

@@ -21,6 +21,12 @@ plugin, the depth maps, the decisions that were measured, and the traps.
   in four fixed-point steps. Content moves by `cam × SHIFT × (depth − FOCUS)`. With `FOCUS` 0.25
   the sky drifts a little against the cursor and the ground moves the most. A blurred map keeps the
   steps converging.
+- Dust and click specks are drawn in the same pass, from hashes: no textures, nothing per particle.
+  Three sheets of motes, at depths 0.45, 0.7 and 0.97, move with `cam` as the scene does and hide
+  where the map stands nearer. A light around the cursor shows them: `glow` rises with the
+  cursor's travel each frame and fades about a second after it stops. A click's start and seed go
+  to `burst0`, the one before to `burst1`, and its 14 specks fly for at most `LIFE`. Over bright
+  ground, where pale light cannot show, both are white in a glow of the theme's accent.
 
 ## Depth maps
 
@@ -39,9 +45,9 @@ The model runs in `~/.local/share/wheely/depth/venv`. Parallax.qml starts the he
 
 Wallpaper depth in wheely settings writes `[wheely] depth = "on"` or `"off"` to shell.toml, which
 the shell hands every reader as `Color.shellValues["wheely.depth"]`. Parallax.qml binds its layer,
-its hover and its request key to it, so turning depth on starts the motion and asks for the map on
-screen at once, and turning it off leaves a still wallpaper. Until a map arrives, the wallpaper
-moves as one flat layer. Turning it on asks
+its hover, its clicks and its request key to it, so turning depth on starts the motion and asks
+for the map on screen at once, and turning it off leaves a still wallpaper. Until a map arrives,
+the wallpaper moves as one flat layer. Turning it on asks
 `wheely-depth installed` first. That imports onnxruntime in the environment, so one a Python
 upgrade broke counts as missing. When it is missing, the row asks before `wheely-depth install`
 downloads anything. The download runs in the wheel's process, carries on after the wheel
@@ -70,6 +76,9 @@ under the same lock. It runs when depth turns on, when the shell starts, and whe
 
 ## Traps
 
+- The plugin's desktop double-clicks are a MouseArea above the Loader, and no pointer handler under
+  it sees a press. So Parallax.qml raises its Loader (`parent.z = 1`) and watches clicks with a
+  PointHandler, which only watches: a TapHandler there takes the clicks from the MouseArea.
 - A `vector2d` uniform bound to an image's size, where the image finished loading while the
   ShaderEffect was still being created, reached the shader as zero although QML read 1018×573; a
   later change to another uniform did arrive. It was not chased further: the map's crop removed the

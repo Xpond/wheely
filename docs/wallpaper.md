@@ -2,7 +2,8 @@
 
 With Wallpaper depth on, the desktop wallpaper moves with you in 3D. Over the bare desktop it
 leans away from the cursor, near things moving more than far ones, and each workspace switch
-glides it toward the direction you went before it settles back. Off, it is Omarchy's own still
+glides it toward the direction you went before it settles back. Moving the cursor also lights a
+little dust in the air around it, and a click kicks up a few specks. Off, it is Omarchy's own still
 wallpaper.
 
 It draws only while it moves, so at rest it costs nothing. While on, every wallpaper is shown 8%

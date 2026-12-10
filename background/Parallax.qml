@@ -8,6 +8,7 @@ import qs.Commons as Commons
 // depth on in wheely settings they draw through parallax.frag: the scene leans as the cursor
 // crosses the bare desktop and glides with each workspace switch, near things moving more than
 // far ones by a depth map from wheely-depth; while a map is being made, it moves as one layer.
+// Moving the cursor lights the dust around it, and a click kicks up a few specks.
 // Off, they draw as Omarchy's own. Nothing draws while nothing moves.
 Item {
   id: root
@@ -27,6 +28,17 @@ Item {
   readonly property bool settled: Math.abs(targetX - lookX) + Math.abs(targetY - lookY)
     + Math.abs(glide) + Math.abs(glideTarget) < 0.0005
 
+  // Moving the cursor stirs the dust; the light on it, around the cursor, rises with the stir
+  // and fades with it. Time runs only while something draws.
+  property vector2d light
+  property real stir: 0
+  property real glow: 0
+  property real time: 0
+  // The last two clicks, newest first: x, y, start time, seed. Their specks last 0.7 s (LIFE in
+  // parallax.frag); before any click, burst0's start of -1 is long over.
+  property vector4d burst0: Qt.vector4d(0, 0, -1, 0)
+  property vector4d burst1
+
   // A switch kicks the view toward the direction of travel, and it drifts home. Behind a
   // video the kick is skipped: it would only play once a still came back.
   readonly property int workspace: panel ? Hyprland.monitorFor(panel.screen)?.activeWorkspace?.id ?? 0 : 0
@@ -45,21 +57,45 @@ Item {
 
   HoverHandler { id: hover; enabled: root.depthOn }
 
+  // Above the plugin's desktop clicks, which a handler below them never sees. A PointHandler
+  // only watches, so they still get every click and double-click (a TapHandler would take them).
+  Component.onCompleted: parent.z = 1
+
+  PointHandler {
+    enabled: root.depthOn
+    acceptedButtons: Qt.LeftButton
+    onActiveChanged: if (active) {
+      root.burst1 = root.burst0
+      root.burst0 = Qt.vector4d(point.position.x, point.position.y, root.time, 1 + Math.random() * 998)
+    }
+  }
+
   FrameAnimation {
-    running: !root.settled && root.panel !== null && root.panel.visible
+    running: (!root.settled || root.stir + root.glow > 0 || root.time < root.burst0.z + 0.7)
+      && root.panel !== null && root.panel.visible
     onTriggered: {
       // After a stall, one long step would jump; none is longer than a 30 Hz frame.
       const dt = Math.min(frameTime, 1 / 30)
       const follow = 1 - Math.exp(-dt * 4)
+      root.time += dt
       root.lookX += (root.targetX - root.lookX) * follow
       root.lookY += (root.targetY - root.lookY) * follow
       root.glideTarget *= Math.exp(-dt * 3)
       root.glide += (root.glideTarget - root.glide) * (1 - Math.exp(-dt * 9))
+      // The cursor's travel since the last frame stirs the dust it lights.
+      if (hover.hovered) {
+        const p = hover.point.position
+        root.stir = Math.min(1, root.stir + Math.hypot(p.x - root.light.x, p.y - root.light.y) / 80)
+        root.light = Qt.vector2d(p.x, p.y)
+      }
+      root.glow += (root.stir - root.glow) * (1 - Math.exp(-dt * 8))
+      root.stir *= Math.exp(-dt * 2)
       if (root.settled) {
         root.lookX = root.targetX
         root.lookY = root.targetY
         root.glide = root.glideTarget = 0
       }
+      if (root.stir + root.glow < 0.004) root.stir = root.glow = 0
     }
   }
 
@@ -77,6 +113,12 @@ Item {
       // Eased, so a map that lands while the scene moves does not jump it.
       property real depthMix: depth.status === Image.Ready ? 1 : 0
       Behavior on depthMix { NumberAnimation { duration: 400 } }
+      readonly property vector2d light: root.light
+      readonly property real glow: root.glow
+      readonly property real time: root.time
+      readonly property color accent: Commons.Color.accent
+      readonly property vector4d burst0: root.burst0
+      readonly property vector4d burst1: root.burst1
       fragmentShader: Qt.resolvedUrl("parallax.frag.qsb")
     }
   }
