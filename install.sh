@@ -44,6 +44,8 @@ done
 # Link the lock-screen designs before any QML can load them.
 data=~/.local/share/wheely
 mkdir -p "$data" && ln -sfn "$REPO/lock" "$data/lock" || { alert "Could not link the lock-screen designs"; exit 1; }
+# And the wallpaper's parallax, before the patched background plugin loads it.
+ln -sfn "$REPO/background" "$data/background" || { alert "Could not link the wallpaper parallax"; exit 1; }
 mkdir -p "$data/lock-session" &&
   ln -sfn "$REPO/lock-session/Bridge.qml" "$data/lock-session/Bridge.qml" &&
   ln -sfn "$REPO/lock-session/shell.qml" "$data/lock-session/shell.qml" &&

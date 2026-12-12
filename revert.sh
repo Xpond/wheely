@@ -105,7 +105,8 @@ fi
 if (( failed == 0 )); then
   rm -f ~/.local/share/wheely/lock-session/{Bridge.qml,shell.qml,Commons,Lock}
   rmdir ~/.local/share/wheely/lock-session 2>/dev/null || true
-  rm -f ~/.local/share/wheely/lock
+  rm -f ~/.local/share/wheely/lock ~/.local/share/wheely/background
+  rm -rf ~/.local/share/wheely/depth ~/.cache/wheely/depth
   rmdir ~/.local/share/wheely 2>/dev/null || true
   rm -f ~/.config/wheely/lock-design
   rmdir ~/.config/wheely 2>/dev/null || true

@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Depth maps for wheely's wallpaper parallax; Wallpaper depth in wheely settings runs these.
+
+  wheely-depth install       set up the depth model: a 68 MB download, 187 MB in your home, no root
+  wheely-depth installed     exit 0 when the model is set up and runs
+  wheely-depth remove        delete the model and every map made with it
+  wheely-depth IMAGE WxH     print IMAGE's depth map for a screen that size, made the first time
+  wheely-depth prefetch WxH  make maps for the current theme's stills
+
+Without the model, IMAGE and prefetch exit 2, and the wallpaper moves as one flat layer.
+"""
+import fcntl
+import hashlib
+import os
+import shutil
+import subprocess
+import sys
+import urllib.request
+from pathlib import Path
+
+DATA = Path.home() / ".local/share/wheely/depth"
+CACHE = Path.home() / ".cache/wheely/depth"
+PYTHON = DATA / "venv/bin/python"
+# Depth Anything V2 Small (Apache-2.0), int8: within about 1% of the full model's maps, at a quarter the size.
+MODEL = DATA / "depth-anything-v2-small-int8.onnx"
+MODEL_URL = "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model_int8.onnx"
+MODEL_SHA256 = "01aa7a23de3f4a0ee1a2bb9997e6918104c85a9f95dea46d27b9b3fb0c6b9001"
+# A map's long side. Maps are blurred, so a larger one would not show.
+SIDE = 960
+# The current theme's stills, as Omarchy cycles through them; the shell draws a GIF's first frame.
+THEME = Path.home() / ".local/state/omarchy/current/theme/backgrounds"
+STILLS = (".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp")
+
+
+# A Python upgrade strands the environment's packages; install rebuilds it.
+def runs():
+    return PYTHON.exists() and not subprocess.run([PYTHON, "-I", "-c", "import onnxruntime"], capture_output=True).returncode
+
+
+def install():
+    DATA.mkdir(parents=True, exist_ok=True)
+    if not runs():
+        print("Installing onnxruntime into", PYTHON.parents[1])
+        subprocess.run([sys.executable, "-m", "venv", "--clear", PYTHON.parents[1]], check=True)
+        subprocess.run([PYTHON, "-m", "pip", "install", "--quiet", "--disable-pip-version-check", "onnxruntime"], check=True)
+    if not MODEL.exists():
+        print("Downloading the depth model, 26 MB")
+        part = MODEL.with_name(MODEL.name + ".part")
+        with urllib.request.urlopen(MODEL_URL, timeout=60) as response, open(part, "wb") as out:
+            shutil.copyfileobj(response, out)
+        with open(part, "rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != MODEL_SHA256:
+                part.unlink()
+                sys.exit("The download did not match the model's checksum, so it was deleted.")
+        part.rename(MODEL)
+    print("The depth model is ready: Wallpaper depth in wheely settings turns it on.")
+
+
+def installed():
+    return MODEL.exists() and PYTHON.exists()
+
+
+def map_for(image, aspect):
+    # By content, so a theme's copy of a wallpaper finds the map made for the original.
+    with open(image, "rb") as stream:
+        key = hashlib.file_digest(stream, "sha256").hexdigest()[:24]
+    out = CACHE / f"{key}-{aspect:.4f}.png"
+    if not out.exists():
+        CACHE.mkdir(parents=True, exist_ok=True)
+        # Two screens of one shape ask for the same map at once; it is made once.
+        with open(CACHE / ".lock", "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            if not out.exists():
+                subprocess.run([PYTHON, "-I", __file__, "--make", image, str(aspect), out], check=True)
+    return out
+
+
+# The theme's other stills, so cycling through them never waits. A theme switch meanwhile can take one away.
+def prefetch(aspect):
+    for image in sorted(THEME.glob("*")):
+        if image.suffix.lower() in STILLS:
+            try:
+                map_for(image, aspect)
+            except (OSError, subprocess.CalledProcessError):
+                pass
+
+
+# Runs in the model's environment.
+def make(image, aspect, out):
+    import numpy as np
+    import onnxruntime as ort
+
+    # The model takes sides in multiples of 14, around its 518 training size.
+    w, h = (round(518 * aspect / 14) * 14, 518) if aspect >= 1 else (518, round(518 / aspect / 14) * 14)
+    # Cropped as the screen shows the wallpaper: scaled to cover it, centred, unturned (Qt ignores EXIF orientation).
+    rgb = subprocess.run(["magick", f"{image}[0]", "-resize", f"{w}x{h}^", "-gravity", "center",
+                          "-extent", f"{w}x{h}", "-depth", "8", "rgb:-"], check=True, capture_output=True).stdout
+    x = np.frombuffer(rgb, np.uint8).reshape(h, w, 3) / 255
+    x = ((x - (0.485, 0.456, 0.406)) / (0.229, 0.224, 0.225)).transpose(2, 0, 1)[None].astype(np.float32)
+    session = ort.InferenceSession(str(MODEL), providers=["CPUExecutionProvider"])
+    depth = session.run(None, {session.get_inputs()[0].name: x})[0][0]
+    lo, hi = np.percentile(depth, (1, 99))
+    gray = (np.clip((depth - lo) / max(hi - lo, 1e-6), 0, 1) * 255).astype(np.uint8)
+    # Near edges grown, then softened: moving, they stretch what lies behind them, not themselves.
+    ow, oh = (SIDE, round(SIDE / aspect)) if aspect >= 1 else (round(SIDE * aspect), SIDE)
+    part = out.with_name(f"{out.stem}.{os.getpid()}.png")
+    subprocess.run(["magick", "-size", f"{w}x{h}", "-depth", "8", "gray:-", "-resize", f"{ow}x{oh}!",
+                    "-morphology", "Dilate", "Disk:1.5", "-blur", "0x2", part], input=gray.tobytes(), check=True)
+    os.replace(part, out)
+
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    if args == ["install"]:
+        install()
+    elif args == ["installed"]:
+        sys.exit(0 if installed() and runs() else 1)
+    elif args == ["remove"]:
+        shutil.rmtree(DATA, ignore_errors=True)
+        shutil.rmtree(CACHE, ignore_errors=True)
+        print("The depth model and its maps are deleted.")
+    elif len(args) == 4 and args[0] == "--make":
+        make(args[1], float(args[2]), Path(args[3]))
+    elif len(args) == 2:
+        if not installed():
+            sys.exit(2)
+        width, height = map(int, args[1].split("x"))
+        aspect = width / height
+        if args[0] == "prefetch":
+            prefetch(aspect)
+        else:
+            print(map_for(args[0], aspect))
+    else:
+        sys.exit(__doc__)

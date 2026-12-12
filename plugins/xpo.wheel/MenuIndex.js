@@ -547,7 +547,7 @@ var SETTING_ICON = "󱥸"
 // Wheel settings are search rows: `wheely settings` lists them, and each is changed in place.
 // Wheely history rides along, answering to `history` rather than `settings`. The wallpaper pause
 // row comes with Wheelie and Tidal, the themes whose scenes it pauses: without its key, the row is left out.
-function settingRows(shortcut, customRing, folders, skipped, picks, centered, pauseKey) {
+function settingRows(shortcut, customRing, folders, skipped, picks, centered, pauseKey, depth) {
   return [{ icon: SETTING_ICON, label: "Wheely shortcut", trail: shortcut, kind: KIND.slice, setting: "shortcut",
             keywords: "wheely settings preferences shortcut keybinding keybind hotkey key launch open" },
           { icon: SETTING_ICON, label: "Wallpaper pause", trail: pauseKey, kind: KIND.slice, setting: "pause",
@@ -558,6 +558,8 @@ function settingRows(shortcut, customRing, folders, skipped, picks, centered, pa
             keywords: "wheely settings preferences backdrop background blur dim darken frost glass scrim tint" },
           { icon: SETTING_ICON, label: "Centered panels", trail: centered ? "On" : "Off", kind: KIND.slice, setting: "panels",
             keywords: "wheely settings preferences centered center middle panels popups native bar position" },
+          { icon: SETTING_ICON, label: "Wallpaper depth", trail: depth || "Off", kind: KIND.slice, setting: "depth",
+            keywords: "wheely settings preferences wallpaper depth parallax 3d motion background model download" },
           { icon: SETTING_ICON, label: "Searched folders", trail: "Home" + (folders.length ? " + " + folders.length : ""),
             kind: KIND.slice, setting: "folders", keywords: "wheely settings preferences file search searched folders outside" },
           { icon: SETTING_ICON, label: "Skipped folders", trail: String(skipped.length), kind: KIND.slice,

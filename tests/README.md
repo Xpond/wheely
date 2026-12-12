@@ -28,6 +28,8 @@ For focused checks, run these entry points from the repository root:
 | `python3 tests/lock-process.py` | The lock worker against a simulated compositor and authentication: locking, status, designs, wake and fallback. |
 | `python3 tests/mycelium-render.py`, `python3 tests/meadow-render.py` | Offscreen renders of those two designs, checked pixel by pixel; `lock-render.py` renders every design natively. |
 | `python3 tests/desktop.py` | Hyprland setup by `scripts/user-config.py`: personal edits survive install/revert, interrupted or rejected installs roll back, and the shipped Lua (run through `desktop.lua`) binds the saved wheel key, and the wallpaper pause key only while an animated theme is active. `install.py` reuses its `verify`, and `install_fixture.py` its `prepare`. |
+| `python3 tests/parallax-render.py [dir]` | Native renders of the wallpaper in depth: at rest, after a workspace glide and back from OWE it is the wallpaper exactly as Omarchy draws it; leaning, its sides hold still; a switch eases between depth maps without jumping. A directory keeps the captures. |
+| `python3 tests/depth.py` | `wheely-depth` against a stub model whose depth is the picture's brightness: no model leaves the wallpaper flat, and a map is cropped as the screen shows the wallpaper, the right way up, made once per screen shape and found again by content; the theme's stills are prefetched once; `remove` deletes it all. Needs numpy. |
 | `python3 tests/shell-launch.py` | The managed launcher preserves upstream supervision, arguments and exit status, and gives explicit allocator settings precedence over its defaults. |
 
 Each JavaScript suite can also run alone, for example
@@ -72,9 +74,9 @@ directories. Additional checks and their dependencies are documented with the fe
   window's true ratio at fractional scale, and that each display decodes its own Wheelie
   images, which the scene frees once uploaded; it opens a temporary Wayland window.
 
-`files-markdown.py`, `lock-render.py`, `tidal.py`, and `tidal-geometry.py` use native Wayland windows;
-the other rendering suites default to offscreen fixtures. `lock-process.py` simulates
-the compositor and authentication.
+`files-markdown.py`, `lock-render.py`, `parallax-render.py`, `tidal.py`, and `tidal-geometry.py` use
+native Wayland windows; the other rendering suites default to offscreen fixtures. `lock-process.py`
+simulates the compositor and authentication.
 
 `files-markdown.py` disables crash handling and core dumps in its temporary process.
 Set `WHEELY_MARKDOWN_PREVIEW=/path/to/FilesPreview.qml` to test an older preview as a

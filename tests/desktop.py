@@ -32,7 +32,7 @@ def verify(user, repo, installed=True):
     config = (user / ".config/hypr/hyprland.lua").read_text()
     assert ("-- BEGIN wheely\n" in config) == installed
     for name in ("omarchy-open-path", "omarchy-wheel-close", "omarchy-lock-design", "omarchy-wallpaper-toggle",
-                 "wheely-shell", "wheely-tool-remove"):
+                 "wheely-depth", "wheely-shell", "wheely-tool-remove"):
         link = user / ".local/bin" / name
         assert link.is_symlink() == installed
         if installed:

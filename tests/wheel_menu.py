@@ -156,6 +156,7 @@ Item {
   property bool panelsCentered: true
   property bool animatedThemeInstalled: false
   property string pauseKey: ""
+  property string depthTrail: "Off"
   property int rebuilt: 0
   onSettingRowsChanged: root.rebuilt++
 ''' + line(wheel, r"^  readonly property int picks:.*$") + line(wheel, r"^  readonly property var settingRows:.*\n.*\n.*$") + '''

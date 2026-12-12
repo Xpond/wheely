@@ -91,6 +91,13 @@ Item {
   readonly property var skipped: root.savedSkipped || MenuIndex.SKIPPED
   // Off, every panel opens beside its bar widget; the shell reads [wheely] panels from shell.toml.
   readonly property bool panelsCentered: Commons.Color.shellValues["wheely.panels"] !== "native"
+  // On, the wallpaper moves in depth with the cursor and workspace switches; its parallax reads
+  // [wheely] depth from shell.toml. Off until turned on, and the first time, the row asks before
+  // downloading.
+  readonly property bool depthOn: Commons.Color.shellValues["wheely.depth"] === "on"
+  // While the download runs, or once it has failed, the depth row says so.
+  property string depthState: ""
+  readonly property string depthTrail: root.depthState || (root.depthOn ? "On" : "Off")
   // The manual is search rows, and Enter on one shows all of it on one sheet.
   property var manualRows: []
   property bool reading: false
@@ -102,7 +109,7 @@ Item {
   readonly property int picks: Object.keys(root.uses).length
   readonly property var settingRows: MenuIndex.settingRows(root.shortcut, !!root.ringIds, root.folders, root.skipped,
                                                         root.picks, root.panelsCentered,
-                                                        root.animatedThemeInstalled ? root.pauseKey : "")
+                                                        root.animatedThemeInstalled ? root.pauseKey : "", root.depthTrail)
   // The setting row being changed in place: the field shows the value, the row what saving would do.
   property string editing: ""
   // The combo a shortcut row last heard: null before any, "" for a key with no name here.
@@ -120,9 +127,12 @@ Item {
   readonly property string taken: root.pending ? MenuIndex.bindingAt(root.bindText, root.pending) : ""
   readonly property string editValue: root.editing === "backdrop" ? root.backdrop + "%"
     : root.editing === "forget" ? "Forget " + root.picks + " picks"
+    : root.editing === "depth" ? "Download onnxruntime + model"
     : root.pressed || "Press a shortcut"
   readonly property string editNote: root.editing === "backdrop" ? "←→ adjusts"
-    : root.editing === "forget" ? "enter forgets · esc keeps" : root.pressed === null ? "esc cancels"
+    : root.editing === "forget" ? "enter forgets · esc keeps"
+    : root.editing === "depth" ? "68 MB · enter downloads"
+    : root.pressed === null ? "esc cancels"
     : root.refused || (root.taken ? "replaces " + root.taken : "enter saves")
   // The ring editor: search adds to the ring, and the ring's own keys move and remove its slices.
   property bool editingRing: false
@@ -576,6 +586,27 @@ Item {
     root.reading = false
   }
 
+  function setDepth(value) {
+    shellFile.setText(MenuIndex.withShellValue(shellFile.text(), "wheely", "depth", value))
+  }
+
+  // Is the depth model here? Then depth turns on; if not, the row asks before downloading it.
+  function depthChecked(code) {
+    if (code === 0) root.setDepth("on")
+    else if (root.opened || root.windowed) root.editing = "depth"
+  }
+
+  function downloadDepth() {
+    root.depthState = "Downloading"
+    depthInstall.running = true
+  }
+
+  // The download carries on after the wheel closes; depth turns on once it is done.
+  function depthInstalled(code) {
+    root.depthState = code === 0 ? "" : "Failed"
+    if (code === 0) root.setDepth("on")
+  }
+
   function forgetPicks() {
     root.uses = ({})
     usesFile.setText("{}\n")
@@ -588,6 +619,12 @@ Item {
     if (/^(folders|skipped|history)$/.test(e.setting)) { root.query = ""; root.listing = e.setting; return }
     if (e.setting === "panels") {
       shellFile.setText(MenuIndex.withShellValue(shellFile.text(), "wheely", "panels", root.panelsCentered ? "native" : "centered"))
+      return
+    }
+    // Depth turns off at once, and on at once when its model is here; if not, the row asks first.
+    if (e.setting === "depth") {
+      if (root.depthOn) root.setDepth("off")
+      else if (!depthCheck.running && !depthInstall.running) { root.depthState = ""; depthCheck.running = true }
       return
     }
     root.backdropDraft = root.backdrop
@@ -1094,6 +1131,18 @@ Item {
   }
   SettingFile { id: blurFile; name: "wheel-blur"; onSaved: hyprReload.running = true }
   SettingFile { id: shellFile; name: "shell.toml" }
+
+  Process {
+    id: depthCheck
+    command: ["wheely-depth", "installed"]
+    onExited: code => root.depthChecked(code)
+  }
+
+  Process {
+    id: depthInstall
+    command: ["wheely-depth", "install"]
+    onExited: code => root.depthInstalled(code)
+  }
 
   Process {
     id: hyprReload

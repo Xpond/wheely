@@ -3,17 +3,22 @@ const fs = require("node:fs")
 const path = require("node:path")
 const { execFileSync } = require("node:child_process")
 const plugin = path.resolve(__dirname, "../plugins/xpo.wheel")
-const read = name => fs.readFileSync(path.join(plugin, name), "utf8")
+const background = path.resolve(__dirname, "../background")
+const read = (name, dir = plugin) => fs.readFileSync(path.join(dir, name), "utf8")
 const wheel = read("Wheel.qml")
+const parallax = read("Parallax.qml", background)
 
 // ShaderEffects bind uniforms by name, including required QML properties.
 const effects = {
   logo: wheel.slice(wheel.indexOf("ShaderEffect {")).match(/^[^]*?\n    \}/)[0],
   fluid: read("Fluid.qml"),
   ring: read("RingTrack.qml").split("ShaderEffect {")[1],
+  parallax: parallax.slice(parallax.indexOf("ShaderEffect {")).match(/^[^]*?\n    \}/)[0],
 }
 for (const [name, effect] of Object.entries(effects)) {
-  const frag = read(name + ".frag")
+  // Each shader sits beside the QML that loads it.
+  const dir = name === "parallax" ? background : plugin
+  const frag = read(name + ".frag", dir)
   const block = frag.match(/uniform buf \{([^]*?)\}/)[1]
   const declared = new Set([
     ...[...block.matchAll(/^\s*(?:float|vec[234]|mat[234])\s+(\w+)\s*;/gm)].map(m => m[1]),
@@ -22,7 +27,7 @@ for (const [name, effect] of Object.entries(effects)) {
   assert.ok(effect.includes(name + ".frag.qsb"), "found the wrong ShaderEffect")
   const bound = new Set([...effect.matchAll(/property\s+\w+\s+(\w+)\b/g)].map(m => m[1]))
   assert.deepEqual([...bound].sort(), [...declared].sort(), name + " shader and QML disagree on uniforms")
-  const dump = execFileSync("/usr/lib/qt6/bin/qsb", ["--dump", path.join(plugin, name + ".frag.qsb")], { encoding: "utf8" })
+  const dump = execFileSync("/usr/lib/qt6/bin/qsb", ["--dump", path.join(dir, name + ".frag.qsb")], { encoding: "utf8" })
   assert.match(dump, /^Stage: Fragment\n[^]*GLSL \d+/, name + " compiled fragment shader has no OpenGL variant")
   const reflection = JSON.parse(dump.match(/Reflection info: (\{[^]*?\n\})/)[1])
   const compiled = [...reflection.uniformBlocks.flatMap(block => block.members), ...(reflection.combinedImageSamplers || [])]
