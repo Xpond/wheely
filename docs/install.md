@@ -69,8 +69,7 @@ Omarchy's own until wheely is updated for it (`git pull && ./install.sh`).
 `./revert.sh` removes the hook, plugins, Hyprland block and helper links, puts back Omarchy's
 original shell files, and unlinks the lock-screen designs and the wallpaper parallax, forgets the
 chosen design and deletes the depth model and maps after a successful restore, then restarts the
-shell. It also works from a TTY or over SSH when the
-desktop will not start.
+shell. It also works from a TTY or over SSH when the desktop will not start.
 
 Originals are checked against pacman's checksums before they are written, and a shell file
 changed outside this project is left untouched and reported. If restoring fails, revert says

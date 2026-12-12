@@ -10,6 +10,7 @@ import qs.Commons as Commons
 // far ones by a depth map from wheely-depth; while a map is being made, it moves as one layer.
 // Moving the cursor lights the dust around it, and a click kicks up a few specks.
 // Off, they draw as Omarchy's own. Nothing draws while nothing moves.
+// The shift eases out at the screen's edges, so it is never zoomed: at rest it is Omarchy's frame.
 Item {
   id: root
 
@@ -27,6 +28,11 @@ Item {
   property real glideTarget: 0
   readonly property bool settled: Math.abs(targetX - lookX) + Math.abs(targetY - lookY)
     + Math.abs(glide) + Math.abs(glideTarget) < 0.0005
+
+  // OWE's intros and videos end on the wallpaper as Omarchy draws it, centred, when they hand the
+  // desktop back. So the view starts from there whenever the panel returns.
+  readonly property bool shown: panel !== null && panel.visible
+  onShownChanged: lookX = lookY = glide = glideTarget = 0
 
   // Moving the cursor stirs the dust; the light on it, around the cursor, rises with the stir
   // and fades with it. Time runs only while something draws.
@@ -103,16 +109,14 @@ Item {
     id: scene
     anchors.fill: parent
     layer.enabled: root.depthOn
-    // Sampled zoomed and between pixels, so filtered.
+    // Sampled between pixels, so filtered.
     layer.smooth: true
     layer.effect: ShaderEffect {
       property var source
       readonly property var depthMap: depth
       readonly property vector2d resolution: Qt.vector2d(width, height)
       readonly property vector2d cam: Qt.vector2d(root.glide - root.lookX * 0.6, -root.lookY * 0.35)
-      // Eased, so a map that lands while the scene moves does not jump it.
-      property real depthMix: depth.status === Image.Ready ? 1 : 0
-      Behavior on depthMix { NumberAnimation { duration: 400 } }
+      readonly property real depthMix: root.depthMix
       readonly property vector2d light: root.light
       readonly property real glow: root.glow
       readonly property real time: root.time
@@ -135,7 +139,7 @@ Item {
   function requestDepth() {
     if (depthProc.running || depthProc.key === depthKey) return
     depthProc.key = depthKey
-    depth.source = ""
+    mapWanted = ""
     if (!depthKey) return
     // A new map takes every core for a few seconds, so it yields to everything else.
     depthProc.command = ["nice", "-n", "19", "wheely-depth", path, screenSize]
@@ -156,6 +160,23 @@ Item {
     prefetchProc.running = true
   }
 
+  // The map wheely-depth gave for the wallpaper, and the one the shader reads. Its depth eases in
+  // and out, and a new map takes over only once the last one's has eased out: a released map
+  // reads as all far, which jumped the whole scene at every switch.
+  property string mapWanted: ""
+  property string mapShown: ""
+  property real depthMix: depth.status === Image.Ready && mapShown === mapWanted ? 1 : 0
+  Behavior on depthMix { NumberAnimation { duration: 400 } }
+  onDepthMixChanged: swapMap()
+  onMapWantedChanged: swapMap()
+
+  function swapMap() {
+    if (depthMix !== 0 || mapShown === mapWanted) return
+    // The source first, so the mix reads the new map's status, never the last one's.
+    depth.source = mapWanted ? Commons.Util.fileUrl(mapWanted) : ""
+    mapShown = mapWanted
+  }
+
   Image {
     id: depth
     visible: false
@@ -167,7 +188,7 @@ Item {
     property string key: ""
     stdout: StdioCollector { id: depthOut }
     onExited: code => {
-      if (code === 0 && key === root.depthKey) depth.source = Commons.Util.fileUrl(depthOut.text.trim())
+      if (code === 0 && key === root.depthKey) root.mapWanted = depthOut.text.trim()
       root.requestDepth()
       root.requestPrefetch()
     }

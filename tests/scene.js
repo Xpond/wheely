@@ -15,10 +15,9 @@ const effects = {
   ring: read("RingTrack.qml").split("ShaderEffect {")[1],
   parallax: parallax.slice(parallax.indexOf("ShaderEffect {")).match(/^[^]*?\n    \}/)[0],
 }
-// Each shader sits beside the QML that loads it.
-const dirs = { parallax: background }
 for (const [name, effect] of Object.entries(effects)) {
-  const dir = dirs[name] || plugin
+  // Each shader sits beside the QML that loads it.
+  const dir = name === "parallax" ? background : plugin
   const frag = read(name + ".frag", dir)
   const block = frag.match(/uniform buf \{([^]*?)\}/)[1]
   const declared = new Set([

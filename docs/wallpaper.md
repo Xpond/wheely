@@ -6,8 +6,9 @@ glides it toward the direction you went before it settles back. Moving the curso
 little dust in the air around it, and a click kicks up a few specks. Off, it is Omarchy's own still
 wallpaper.
 
-It draws only while it moves, so at rest it costs nothing. While on, every wallpaper is shown 8%
-larger, which leaves it room to move.
+It draws only while it moves, so at rest it costs nothing, and at rest it is exactly the wallpaper
+Omarchy draws: never zoomed or softened. It moves less toward the screen's edges, so nothing
+outside the picture ever shows, and switching wallpapers slides it from one depth to the next.
 
 ## Turning it on
 
@@ -29,10 +30,8 @@ wheely-depth remove
 
 ## Known limits
 
-- Video and GIF wallpapers stay still: OWE draws them, outside the shell. Switching to or from
-  one, the picture jumps 8% in size where OWE takes over or hands back, as OWE draws its still
-  unzoomed.
+- Video and GIF wallpapers stay still: OWE draws them, outside the shell. Where OWE or Omarchy's
+  cover takes over a switch, a view leaning toward the cursor settles back at once.
 - An abstract picture has no real depth, so its map is a guess and can bend it oddly.
-- The zoom makes a wallpaper slightly softer than Omarchy draws it.
 
 How it works, and what was measured: [`dev/wallpaper.md`](dev/wallpaper.md).

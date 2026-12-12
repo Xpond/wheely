@@ -19,7 +19,7 @@ for test in install desktop depth open-path shell-launch wheelie-install fastfet
   python3 "tests/$test.py"
 done
 
-for test in mycelium-render meadow-render lock-render tidal tidal-geometry; do
+for test in mycelium-render meadow-render lock-render parallax-render tidal tidal-geometry; do
   printf '\nRunning %s\n' "$test"
   python3 "tests/$test.py" "$output/$test"
 done

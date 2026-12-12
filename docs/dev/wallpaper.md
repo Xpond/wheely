@@ -17,10 +17,16 @@ plugin, the depth maps, the decisions that were measured, and the traps.
   kicks. A HoverHandler gives the cursor only while it is over the bare desktop: windows and other
   layers take the pointer. Both ease in a FrameAnimation that stops once they settle, so nothing
   draws at rest. Video backgrounds hide the panel; a switch behind one is not kicked.
-- The shader zooms in 8% and, for each pixel, finds the source whose shifted position lands on it,
-  in four fixed-point steps. Content moves by `cam × SHIFT × (depth − FOCUS)`. With `FOCUS` 0.25
-  the sky drifts a little against the cursor and the ground moves the most. A blurred map keeps the
-  steps converging.
+- The view starts centred as depth turns on and whenever the panel comes back: OWE's intros and
+  videos end on the wallpaper as Omarchy draws it, so their last frame and the first of ours match.
+- The shader finds, for each pixel, the source whose shifted position lands on it, in four
+  fixed-point steps. Content moves by `cam × SHIFT × (depth − FOCUS)`, times the sine of the
+  screen position along each axis: the shift across an edge eases to nothing at it, so what lands
+  there is always inside the picture. Nothing is zoomed, and at rest the wallpaper is Omarchy's to
+  the pixel. With `FOCUS` 0.25 the sky drifts a little against the cursor and the ground moves the
+  most. A blurred map keeps the steps converging.
+- A map's depth eases in and out over 400 ms, and a new map takes over only once the last one's
+  has eased out, so a switch slides the scene from one depth to the other.
 - Dust and click specks are drawn in the same pass, from hashes: no textures, nothing per particle.
   Three sheets of motes, at depths 0.45, 0.7 and 0.97, move with `cam` as the scene does and hide
   where the map stands nearer. A light around the cursor shows them: `glow` rises with the
@@ -59,9 +65,12 @@ under the same lock. It runs when depth turns on, when the shell starts, and whe
 
 ## Decisions
 
-- **The decode stays at screen size.** Decoding 8% larger would keep the zoomed wallpaper as sharp
-  as Omarchy's, but the lock's designs request the screen's size from the shared pixmap cache, and
-  would decode a second copy. The zoom costs a little sharpness instead.
+- **No zoom: the shift eases out at the edges.** An 8% zoom left room to move, but Omarchy's
+  cover and OWE's intros and videos draw the wallpaper unzoomed: 0-ship-at-sea's intro ends within
+  2% RMSE of the still, and 14% of its zoom. Every handover jumped 8%, and growing into the zoom
+  afterwards only slowed the jump into a visible zoom. Easing the shift out along a sine needs no
+  room, so the wallpaper is never larger or softer than Omarchy's. The cost: the scene moves less
+  toward the edges, and stretches there by up to 6% at full lean.
 - **int8 model.** On five stock wallpapers, its maps are within 0.3–1.1% of fp32's (mean
   difference) on photos and paintings, and 4.7% on the abstract `0-dot-hands`, where every variant
   guesses. Same speed on CPU, a quarter of the download.
@@ -76,6 +85,9 @@ under the same lock. It runs when depth turns on, when the shell starts, and whe
 
 ## Traps
 
+- A released map reads as all far: with `depth.source` cleared, the shader samples zero. Cleared
+  at a switch while its depth still showed, it jumped the whole scene in one frame, so the old map
+  stays until its depth has eased out.
 - The plugin's desktop double-clicks are a MouseArea above the Loader, and no pointer handler under
   it sees a press. So Parallax.qml raises its Loader (`parent.z = 1`) and watches clicks with a
   PointHandler, which only watches: a TapHandler there takes the clicks from the MouseArea.
