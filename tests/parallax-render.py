@@ -33,8 +33,6 @@ for old, new in [
     ("Commons.Color.accent", '"white"'),
     ('readonly property bool depthOn: Commons.Color.shellValues["wheely.depth"] === "on"', "property bool depthOn: false"),
     ("!Commons.Util.isVideoPath(path)", "true"),
-    ('Commons.WatchedFile { id: theme; path: Commons.Color.stateHome + "/omarchy/current/theme.name" }',
-     'QtObject { id: theme; property string text: "" }'),
     ('["nice", "-n", "19", "wheely-depth", path, screenSize]', '["printf", "%s", OUTPUT + "/map-" + path + ".png"]'),
     ("Commons.Util.fileUrl(mapWanted)", '"file://" + mapWanted'),
     ("prefetchProc.running = true", "prefetchProc.running = false"),

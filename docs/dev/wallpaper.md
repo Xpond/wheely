@@ -59,9 +59,10 @@ upgrade broke counts as missing. When it is missing, the row asks before `wheely
 downloads anything. The download runs in the wheel's process, carries on after the wheel
 closes, and turns depth on when it ends. `tests/wheel-settings.js` walks each step.
 
-After the map on screen, `wheely-depth prefetch` maps the theme's other stills, one at a time
-under the same lock. It runs when depth turns on, when the shell starts, and when
-`current/theme.name` changes. Cached stills cost only their hashes: 0.05 s for four 4K WebPs.
+After each map it gets, Parallax.qml runs `wheely-depth prefetch`, unless one is already running,
+to map the theme's other stills one at a time under the same lock. A theme switched to while one
+runs is prefetched after its next map. Cached stills cost only their hashes: 0.05 s for four 4K
+WebPs.
 
 ## Decisions
 
@@ -75,9 +76,9 @@ under the same lock. It runs when depth turns on, when the shell starts, and whe
   difference) on photos and paintings, and 4.7% on the abstract `0-dot-hands`, where every variant
   guesses. Same speed on CPU, a quarter of the download.
 - **A private venv, not Arch's package.** `python-onnxruntime-cpu` pulls in scipy and sympy, about
-  300 MB that inference never uses. The venv is 92 MB, sharing the system's numpy, and needs no
-  root. ImageMagick, which the shell already needs, decodes and writes the images, so Pillow is not
-  needed either.
+  300 MB that inference never uses. The venv is 161 MB with its own numpy, so it is the same on
+  every system, and needs no root. ImageMagick, which the shell already needs, decodes and writes
+  the images, so Pillow is not needed either.
 - **Videos are left to OWE.** OWE decodes and presents video in its own process. Its lock feed can
   bring frames into QML, but copies each one from the GPU to shared memory and back for as long as
   the video shows. The better route is parallax in OWE's own video shader, which already takes
@@ -89,17 +90,10 @@ under the same lock. It runs when depth turns on, when the shell starts, and whe
   at a switch while its depth still showed, it jumped the whole scene in one frame, so the old map
   stays until its depth has eased out.
 - The plugin's desktop double-clicks are a MouseArea above the Loader, and no pointer handler under
-  it sees a press. So Parallax.qml raises its Loader (`parent.z = 1`) and watches clicks with a
+  it sees a press. So the patch puts the Loader at `z: 1`, and Parallax.qml watches clicks with a
   PointHandler, which only watches: a TapHandler there takes the clicks from the MouseArea.
-- A `vector2d` uniform bound to an image's size, where the image finished loading while the
-  ShaderEffect was still being created, reached the shader as zero although QML read 1018×573; a
-  later change to another uniform did arrive. It was not chased further: the map's crop removed the
-  need for a size uniform. `textureSize()` is no way around it, since `qsb --qt6` also builds GLSL
-  ES 1.00, which lacks it.
 - In Parallax.qml a bare `Color` was not Commons' singleton: `Color.shellValues` read as undefined.
   So it imports Commons only qualified, and writes `Commons.Color`, as the stock files do.
-- A signal handler cannot be a bare `for` statement (`onLayersChanged: for (...) ...`): the file
-  fails to parse, the Loader fails, and the wallpaper silently stays stock.
 
 ## Measurements
 

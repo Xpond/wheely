@@ -63,10 +63,8 @@ Item {
 
   HoverHandler { id: hover; enabled: root.depthOn }
 
-  // Above the plugin's desktop clicks, which a handler below them never sees. A PointHandler
-  // only watches, so they still get every click and double-click (a TapHandler would take them).
-  Component.onCompleted: parent.z = 1
-
+  // The Loader sits above the plugin's desktop clicks. A PointHandler only watches, so they still
+  // get every click and double-click (a TapHandler would take them).
   PointHandler {
     enabled: root.depthOn
     acceptedButtons: Qt.LeftButton
@@ -146,20 +144,6 @@ Item {
     depthProc.running = true
   }
 
-  // The theme's other stills get their maps after the one on screen, so cycling through them
-  // never waits: when depth turns on, and again after each theme switch.
-  Commons.WatchedFile { id: theme; path: Commons.Color.stateHome + "/omarchy/current/theme.name" }
-  readonly property string prefetchKey: depthOn && screenSize ? theme.text.trim() + "|" + screenSize : ""
-  onPrefetchKeyChanged: requestPrefetch()
-
-  function requestPrefetch() {
-    if (depthProc.running || prefetchProc.running || prefetchProc.key === prefetchKey) return
-    prefetchProc.key = prefetchKey
-    if (!prefetchKey) return
-    prefetchProc.command = ["nice", "-n", "19", "wheely-depth", "prefetch", screenSize]
-    prefetchProc.running = true
-  }
-
   // The map wheely-depth gave for the wallpaper, and the one the shader reads. Its depth eases in
   // and out, and a new map takes over only once the last one's has eased out: a released map
   // reads as all far, which jumped the whole scene at every switch.
@@ -188,15 +172,17 @@ Item {
     property string key: ""
     stdout: StdioCollector { id: depthOut }
     onExited: code => {
-      if (code === 0 && key === root.depthKey) root.mapWanted = depthOut.text.trim()
+      if (code === 0 && key === root.depthKey) {
+        root.mapWanted = depthOut.text.trim()
+        // Then the theme's other stills, so cycling through them never waits.
+        if (!prefetchProc.running) prefetchProc.running = true
+      }
       root.requestDepth()
-      root.requestPrefetch()
     }
   }
 
   Process {
     id: prefetchProc
-    property string key: ""
-    onExited: root.requestPrefetch()
+    command: ["nice", "-n", "19", "wheely-depth", "prefetch", root.screenSize]
   }
 }

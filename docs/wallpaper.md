@@ -13,10 +13,10 @@ outside the picture ever shows, and switching wallpapers slides it from one dept
 ## Turning it on
 
 Type `wheely settings` in the wheel and pick **Wallpaper depth**. The first time, the row says what
-it will download before anything happens: onnxruntime (27 MB, from PyPI) and the Depth Anything V2
-Small model (int8, 25 MB, Apache-2.0, from Hugging Face). They take 118 MB in your home and need no
-root. `Enter` downloads them, and the row says Downloading until depth turns on. After that the row
-turns it on and off at once, and keeps the download.
+it will download before anything happens: onnxruntime with numpy (42 MB, from PyPI) and the Depth
+Anything V2 Small model (int8, 26 MB, Apache-2.0, from Hugging Face). They take 187 MB in your home
+and need no root. `Enter` downloads them, and the row says Downloading until depth turns on. After
+that the row turns it on and off at once, and keeps the download.
 
 Each wallpaper gets its depth map the first time it shows: a few seconds of CPU at low priority,
 kept in `~/.cache/wheely/depth/`. Until it is ready, the wallpaper moves as one flat layer. The
@@ -30,7 +30,7 @@ wheely-depth remove
 
 ## Known limits
 
-- Video and GIF wallpapers stay still: OWE draws them, outside the shell. Where OWE or Omarchy's
+- Video wallpapers stay still: OWE draws them, outside the shell. Where OWE or Omarchy's
   cover takes over a switch, a view leaning toward the cursor settles back at once.
 - An abstract picture has no real depth, so its map is a guess and can bend it oddly.
 

@@ -5,6 +5,7 @@ stills prefetched."""
 import os
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import tempfile
 
@@ -81,15 +82,28 @@ class InferenceSession:
     assert mean(portrait, "100%x25%+0+0") < 0.2 and mean(portrait, "100%x25%+0+720") > 0.8
     print("ok: a screen of another shape gets its own map, the right way up")
 
-    # A theme's stills, beside its loops of video, get their maps ahead of being shown.
+    # A photo tagged to be shown turned (EXIF orientation 6): Qt draws its pixels as stored, and so does its map.
+    tagged = home / "tagged.jpg"
+    subprocess.run(["magick", wide, tagged], check=True)
+    exif = b"Exif\0\0MM\0*" + struct.pack(">IHHHIHHI", 8, 1, 0x0112, 3, 1, 6, 0, 0)
+    jpeg = tagged.read_bytes()
+    tagged.write_bytes(jpeg[:2] + b"\xff\xe1" + struct.pack(">H", len(exif) + 2) + exif + jpeg[2:])
+    assert subprocess.run(["magick", "identify", "-format", "%[orientation]", tagged],
+                          check=True, capture_output=True, text=True).stdout == "RightTop"
+    unturned = Path(run(tagged, "1920x1080").stdout.strip())
+    assert mean(unturned, "25%x100%+0+0") < 0.2 and mean(unturned, "25%x100%+720+0") > 0.8
+    print("ok: a photo tagged to turn is mapped as Qt draws it, unturned")
+
+    # A theme's stills, a GIF and a BMP among them, beside its loops of video, get their maps ahead of being shown.
     theme = home / ".local/state/omarchy/current/theme/backgrounds"
     (theme / "loops").mkdir(parents=True)
-    for name, colours in [("1-dawn.png", "gradient:red-blue"), ("2-dusk.jpg", "gradient:green-white")]:
+    for name, colours in [("1-dawn.png", "gradient:red-blue"), ("2-dusk.jpg", "gradient:green-white"),
+                          ("3-glow.gif", "gradient:blue-black"), ("4-noon.bmp", "gradient:white-yellow")]:
         subprocess.run(["magick", "-size", "64x36", colours, theme / name], check=True)
-    (theme / "3-loop.mp4").write_bytes(b"not a still")
+    (theme / "5-loop.mp4").write_bytes(b"not a still")
     made = runs()
     for _ in range(2):
-        assert run("prefetch", "1920x1080").returncode == 0 and runs() == made + 2
+        assert run("prefetch", "1920x1080").returncode == 0 and runs() == made + 4
     print("ok: prefetch maps each of the theme's stills, once")
 
     result = run("remove")

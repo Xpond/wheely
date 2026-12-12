@@ -131,7 +131,7 @@ Item {
     : root.pressed || "Press a shortcut"
   readonly property string editNote: root.editing === "backdrop" ? "←→ adjusts"
     : root.editing === "forget" ? "enter forgets · esc keeps"
-    : root.editing === "depth" ? "52 MB · enter downloads"
+    : root.editing === "depth" ? "68 MB · enter downloads"
     : root.pressed === null ? "esc cancels"
     : root.refused || (root.taken ? "replaces " + root.taken : "enter saves")
   // The ring editor: search adds to the ring, and the ring's own keys move and remove its slices.
@@ -624,7 +624,7 @@ Item {
     // Depth turns off at once, and on at once when its model is here; if not, the row asks first.
     if (e.setting === "depth") {
       if (root.depthOn) root.setDepth("off")
-      else if (!depthCheck.running && !depthInstall.running) depthCheck.running = true
+      else if (!depthCheck.running && !depthInstall.running) { root.depthState = ""; depthCheck.running = true }
       return
     }
     root.backdropDraft = root.backdrop

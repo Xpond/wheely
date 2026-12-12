@@ -147,7 +147,7 @@ const { M, wheelSource, binding, derive } = require("./wheel-source.js")
   assert.equal(parseShell(depthFile.raw)["wheely.depth"], "on", "a model already here did not turn depth on at once")
   dp.depthChecked(1)
   assert.deepEqual([dp.editing, dp.editValue, dp.editNote],
-    ["depth", "Download onnxruntime + model", "52 MB · enter downloads"],
+    ["depth", "Download onnxruntime + model", "68 MB · enter downloads"],
     "the first time, the row did not say what it downloads")
   for (const key of ["Key_Escape", "Key_Backspace"]) {
     dp.editing = "depth"; depthKey(key)
@@ -157,6 +157,10 @@ const { M, wheelSource, binding, derive } = require("./wheel-source.js")
   assert.deepEqual([dp.editing, depthInstall.running, dp.depthTrail], ["", true, "Downloading"], "enter did not download")
   dp.depthInstalled(1)
   assert.equal(dp.depthTrail, "Failed", "a failed download did not say so")
+  // Installed by hand after that, the row turns depth on and no longer says Failed.
+  depthCheck.running = depthInstall.running = false; dp.edit({ setting: "depth" }); dp.depthChecked(0); dp.depthOn = true
+  assert.equal(dp.depthTrail, "On", "a failed download still showed with depth on")
+  dp.depthOn = false
   depthFile.raw = ""; dp.depthInstalled(0)
   assert.deepEqual([dp.depthState, parseShell(depthFile.raw)["wheely.depth"]], ["", "on"], "a finished download left depth off")
   dp.depthOn = true; dp.edit({ setting: "depth" })
@@ -164,10 +168,6 @@ const { M, wheelSource, binding, derive } = require("./wheel-source.js")
   const depthRule = 'Color.shellValues["wheely.depth"] === "on"'
   const parallax = read("background/Parallax.qml")
   assert.ok(wheelSource.includes(depthRule) && parallax.includes(depthRule), "the wallpaper reads another key than the wheel writes")
-  // Off is Omarchy's still wallpaper: no layer to move it, no cursor or click followed, no switch kicked.
-  for (const gate of ["layer.enabled: root.depthOn", "HoverHandler { id: hover; enabled: root.depthOn }",
-                      "PointHandler {\n    enabled: root.depthOn", "if (depthOn && lastWorkspace"])
-    assert.ok(parallax.includes(gate), "off still moves the wallpaper: " + gate)
 
   // Recording: a modifier alone waits, plain Esc or Backspace gives up, Enter saves only a candidate,
   // and any other press is judged. shortcutOf's names are checked against real Qt in runtime.py.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Depth maps for wheely's wallpaper parallax; Wallpaper depth in wheely settings runs these.
 
-  wheely-depth install       set up the depth model: a 52 MB download, 118 MB in your home, no root
+  wheely-depth install       set up the depth model: a 68 MB download, 187 MB in your home, no root
   wheely-depth installed     exit 0 when the model is set up and runs
   wheely-depth remove        delete the model and every map made with it
   wheely-depth IMAGE WxH     print IMAGE's depth map for a screen that size, made the first time
@@ -27,12 +27,12 @@ MODEL_URL = "https://huggingface.co/onnx-community/depth-anything-v2-small/resol
 MODEL_SHA256 = "01aa7a23de3f4a0ee1a2bb9997e6918104c85a9f95dea46d27b9b3fb0c6b9001"
 # A map's long side. Maps are blurred, so a larger one would not show.
 SIDE = 960
-# The current theme's wallpapers; Omarchy's own fallback reads these kinds of still.
+# The current theme's stills, as Omarchy cycles through them; the shell draws a GIF's first frame.
 THEME = Path.home() / ".local/state/omarchy/current/theme/backgrounds"
-STILLS = (".jpg", ".jpeg", ".png", ".webp")
+STILLS = (".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp")
 
 
-# The environment shares the system's numpy. A Python upgrade strands its packages; install rebuilds it.
+# A Python upgrade strands the environment's packages; install rebuilds it.
 def runs():
     return PYTHON.exists() and not subprocess.run([PYTHON, "-I", "-c", "import onnxruntime"], capture_output=True).returncode
 
@@ -41,10 +41,10 @@ def install():
     DATA.mkdir(parents=True, exist_ok=True)
     if not runs():
         print("Installing onnxruntime into", PYTHON.parents[1])
-        subprocess.run([sys.executable, "-m", "venv", "--clear", "--system-site-packages", PYTHON.parents[1]], check=True)
+        subprocess.run([sys.executable, "-m", "venv", "--clear", PYTHON.parents[1]], check=True)
         subprocess.run([PYTHON, "-m", "pip", "install", "--quiet", "--disable-pip-version-check", "onnxruntime"], check=True)
     if not MODEL.exists():
-        print("Downloading the depth model, 25 MB")
+        print("Downloading the depth model, 26 MB")
         part = MODEL.with_name(MODEL.name + ".part")
         with urllib.request.urlopen(MODEL_URL, timeout=60) as response, open(part, "wb") as out:
             shutil.copyfileobj(response, out)
@@ -92,8 +92,8 @@ def make(image, aspect, out):
 
     # The model takes sides in multiples of 14, around its 518 training size.
     w, h = (round(518 * aspect / 14) * 14, 518) if aspect >= 1 else (518, round(518 / aspect / 14) * 14)
-    # Cropped as the screen shows the wallpaper: scaled to cover it, centred.
-    rgb = subprocess.run(["magick", f"{image}[0]", "-auto-orient", "-resize", f"{w}x{h}^", "-gravity", "center",
+    # Cropped as the screen shows the wallpaper: scaled to cover it, centred, unturned (Qt ignores EXIF orientation).
+    rgb = subprocess.run(["magick", f"{image}[0]", "-resize", f"{w}x{h}^", "-gravity", "center",
                           "-extent", f"{w}x{h}", "-depth", "8", "rgb:-"], check=True, capture_output=True).stdout
     x = np.frombuffer(rgb, np.uint8).reshape(h, w, 3) / 255
     x = ((x - (0.485, 0.456, 0.406)) / (0.229, 0.224, 0.225)).transpose(2, 0, 1)[None].astype(np.float32)

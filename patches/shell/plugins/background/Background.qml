@@ -587,8 +587,10 @@ Item {
 
       // wheely: Parallax.qml takes the three layers above and draws them in depth, leaning
       // with the cursor and gliding with workspace switches. Without it they draw as before.
+      // It sits above the desktop clicks below: a pointer handler under them never sees a press.
       Loader {
         anchors.fill: parent
+        z: 1
         source: Util.fileUrl(root.home + "/.local/share/wheely/background/Parallax.qml")
         onLoaded: {
           item.panel = panel
