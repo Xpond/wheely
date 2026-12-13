@@ -309,6 +309,12 @@ word. Rows sort on **rank** (label prefix, label word, then anywhere), **uses**,
 match counts as rank 0, since its title is written by the program and a query lands
 mid-string; a term found only inside a word ranks it like any other row.
 
+**Scripts and agents** reach the same index over shell IPC: `find(text)` rebuilds it if the
+wheel is closed, filters to rows `act()` can run, and returns the top 10 of `MenuIndex.search`
+as JSON; `launch(key)` runs the row whose `keyOf` (or, for a window, address) matches through
+`act()`, which `run()` also queues. Neither calls `countUse`, so an agent cannot skew your
+ranking. `tests/wheel-actions.js` covers both.
+
 **File search** (`/`) has too many matches to sort: it buckets them by rank and name
 length as it scans, keeping the first 40 of each tie. A file opened before leads its
 rank, never climbing into a better one. Home and the added folders scan apart in

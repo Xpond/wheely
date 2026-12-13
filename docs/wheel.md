@@ -46,6 +46,20 @@ On a file, `Enter` opens it in [Files](files.md), `Ctrl+Y` copies its path and
 |---|---|
 | ![The calculator, Tidal theme](images/tidal/03-calc.avif) | ![The calculator, Wheelie theme](images/wheelie/03-calc.avif) |
 
+### From a script or an agent
+
+The same search answers from a terminal, ranked the same way, without opening the wheel:
+
+```bash
+omarchy-shell shell call xpo.wheel find 'stay awake'
+# [{"label":"Stay Awake","trail":"Trigger › Toggle · Super Ctrl I","key":"trigger.toggle.idle-lock-on"}]
+omarchy-shell shell call xpo.wheel launch 'trigger.toggle.idle-lock-on'   # ok, or none
+```
+
+`find` lists up to 10 rows that can run: apps, windows (keyed by address), menu entries,
+keybindings, themes and fonts. Submenus, settings, files and the manual are left out. A launch
+from here does not count as your pick, so it does not change your ranking.
+
 ## Pinning
 
 `Ctrl+T` turns the search into a normal window that stays open beside your others:

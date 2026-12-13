@@ -540,28 +540,47 @@ Item {
     if (e.setting) { root.edit(e); return }
     if (e.manual) { root.readManual(); return }
     root.launchedAt = root.slices.indexOf(e)
-    // The browser keeps to home and the searched folders; other paths open the way it opens a file.
-    var browse = !!e.path && [root.home].concat(root.folders)
-      .some(function (f) { return e.path.indexOf(f + "/") === 0 })
-    root.queued = function () {
-      if (e.plugin && root.shell) { root.shell.toggle(e.plugin, "{}"); root.launched = e.plugin }
-      // Omarchy 4 requires the Lua dispatcher form for window focus.
-      else if (e.address) Hyprland.dispatch("hl.dsp.focus({ window = \"address:" + e.address + "\" })")
-      else if (e.dispatch) Hyprland.dispatch(e.dispatch)
-      else if (e.appId) root.appLibrary.launch(e.appId, e.label)
-      else if (e.path && !browse) Quickshell.execDetached(["omarchy-open-path", e.path])
-      else if (e.path && root.shell) {
-        root.shell.summon("xpo.files", MenuIndex.pathPayload(e.path, root.windowed))
-        root.launched = "xpo.files"
-      }
-      else if (e.copy) root.copy(e.copy)
-      else if (e.action) Util.execDetached(e.action)
-      root.countUse(e)
-    }
+    root.queued = function () { root.act(e); root.countUse(e) }
     // Release keyboard focus at once; the queued pick runs on the next tick.
     root.dismiss(true)
     // A pinned search has nothing to unmap first, and stays for the next pick.
     if (root.windowed) { root.queued(); root.queued = null; root.query = "" }
+  }
+
+  function act(e) {
+    // The browser keeps to home and the searched folders; other paths open the way it opens a file.
+    var browse = !!e.path && [root.home].concat(root.folders)
+      .some(function (f) { return e.path.indexOf(f + "/") === 0 })
+    if (e.plugin && root.shell) { root.shell.toggle(e.plugin, "{}"); root.launched = e.plugin }
+    // Omarchy 4 requires the Lua dispatcher form for window focus.
+    else if (e.address) Hyprland.dispatch("hl.dsp.focus({ window = \"address:" + e.address + "\" })")
+    else if (e.dispatch) Hyprland.dispatch(e.dispatch)
+    else if (e.appId) root.appLibrary.launch(e.appId, e.label)
+    else if (e.path && !browse) Quickshell.execDetached(["omarchy-open-path", e.path])
+    else if (e.path && root.shell) {
+      root.shell.summon("xpo.files", MenuIndex.pathPayload(e.path, root.windowed))
+      root.launched = "xpo.files"
+    }
+    else if (e.copy) root.copy(e.copy)
+    else if (e.action) Util.execDetached(e.action)
+  }
+
+  // For scripts and agents: `omarchy-shell shell call xpo.wheel find '<text>'` lists the rows a search
+  // ranks first as JSON, and `... launch '<key>'` runs one by its key. Neither counts as your pick.
+  function runnable(e) { return !e.node && !e.setting && !e.manual }
+  // Windows have no use-count key, so their address names them.
+  function rowKey(e) { return MenuIndex.keyOf(e) || e.address || "" }
+  function find(text) {
+    if (!root.opened) root.rebuildIndex()
+    return JSON.stringify(MenuIndex.search(root.index.filter(root.runnable), text, 10, root.uses)
+      .map(function (e) { return { label: e.label, trail: e.trail || "", key: root.rowKey(e) } }))
+  }
+  function launch(key) {
+    if (!root.opened) root.rebuildIndex()
+    var e = root.index.filter(root.runnable).find(function (r) { return root.rowKey(r) === key })
+    if (!e) return "none"
+    root.act(e)
+    return "ok"
   }
 
   // Persist each pick; shell shutdown has no reliable flush point. Opening a setting is no pick.
