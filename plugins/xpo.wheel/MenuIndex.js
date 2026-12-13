@@ -446,9 +446,11 @@ function menuRows(items, cond) {
 
 // What runs in each terminal, by the terminal's pid: a terminal titled just "nvim" still finds
 // as "groceries" while it edits groceries.md. From `ps -e -o pid=,ppid=,args=`, a terminal's
-// programs count, run directly or by its shell, without their flags.
+// programs count, run directly or by its shell: each by its name and the files it was given, so a
+// token or password on a command line never reaches the trail or an agent's find.
 var TERMINALS = /^(kitty|alacritty|ghostty|foot|wezterm-gui|konsole|xterm)$/
 var SHELLS = /^-?(bash|zsh|fish|sh|dash|nu)$/
+var FILE = /^[^-\s?=:@][^\s?=:@]*\.\w{1,8}$/
 function terminalCommands(ps) {
   var rows = lines(ps), parent = {}, args = {}
   for (var i = 0; i < rows.length; i++) {
@@ -462,7 +464,7 @@ function terminalCommands(ps) {
     if (SHELLS.test(name(pid)) || name(pid) === "kitten") continue
     if (SHELLS.test(name(up))) up = parent[up]
     if (!TERMINALS.test(name(up))) continue
-    var words = args[pid].filter(function (a) { return a.charAt(0) !== "-" }).join(" ")
+    var words = [name(pid)].concat(args[pid].slice(1).filter(function (a) { return FILE.test(a) })).join(" ")
     out[up] = ((out[up] ? out[up] + " " : "") + words).slice(0, 200)
   }
   return out
