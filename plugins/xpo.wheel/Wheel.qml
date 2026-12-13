@@ -376,8 +376,7 @@ Item {
     root.index = MenuIndex.withBindings(root.staticRows.concat(live, MenuIndex.liveRows({
       apps: root.appLibrary ? root.appLibrary.sortedEntries("") : [],
       windows: Hyprland.toplevels.values,
-      focusOrder: root.focusOrder,
-      commands: root.terminalCommands
+      focusOrder: root.focusOrder
     }), root.styleRows, root.settingRows, root.manualRows), root.bindRows, root.menuItems)
   }
 
@@ -845,21 +844,6 @@ Item {
     root.previousResults = root.results
     root.previousQuery = root.query
     root.showResult()
-  }
-
-  // What runs in terminal windows (MenuIndex.terminalCommands), scanned again as windows open, close
-  // or retitle, so a search finds nvim by its file even while the wheel is closed.
-  property var terminalCommands: ({})
-  Process {
-    id: commandScan
-    running: true
-    command: ["sh", "-c", "hyprctl clients -j | jq -r '.[] | [.pid, .address] | @tsv'; echo --; ps -e -o pid=,ppid=,args="]
-    stdout: StdioCollector { onStreamFinished: root.terminalCommands = MenuIndex.terminalCommands(text) }
-  }
-  Timer { id: commandRescan; interval: 300; onTriggered: commandScan.running = true }
-  Connections {
-    target: Hyprland
-    function onRawEvent(event) { if (/^(openwindow|closewindow|windowtitle)/.test(event.name)) commandRescan.restart() }
   }
 
   // Ignore the null focus event produced when this overlay takes the keyboard.
