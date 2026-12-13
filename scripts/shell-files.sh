@@ -51,3 +51,9 @@ stock_copy() {
   [[ -n $archive ]] && bsdtar -xOf "$archive" "usr/share/omarchy/shell/$1" > "$2" 2>/dev/null &&
     is_stock "$1" "$2"
 }
+
+# The wheely skill is linked beside Omarchy's own, into each agent's skills folder that exists (as
+# omarchy-agent-skills-link lists them); a wheely of the user's own there stays.
+SKILL_DIRS=(~/.agents/skills ~/.claude/skills ~/.codex/skills ~/.pi/agent/skills ~/.gemini/config/skills
+            ~/.hermes/skills ~/.hermes/profiles/*/skills)
+is_our_skill() { [[ $(readlink "$1") == */plugins/xpo.wheel/skills/wheely ]]; }

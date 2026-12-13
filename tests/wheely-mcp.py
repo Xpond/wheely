@@ -20,8 +20,8 @@ with tempfile.TemporaryDirectory(prefix="wheely-mcp-") as temporary:
         {"jsonrpc": "2.0", "id": 4, "method": "tools/call",
          "params": {"name": "launch", "arguments": {"key": "omarchy theme set 'Tokyo Night'"}}},
         {"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "remove", "arguments": {}}},
-        {"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "launch", "arguments": {"key": "made.up"}}},
         {"jsonrpc": "2.0", "id": 6, "method": "resources/list"},
+        {"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "launch", "arguments": {"key": "made.up"}}},
     ]
     run = subprocess.run([repo / "bin/wheely-mcp"], input="\n".join(map(json.dumps, requests)) + "\n",
                          capture_output=True, text=True, check=True,

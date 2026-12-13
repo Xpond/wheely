@@ -332,13 +332,15 @@ model what people would type, prints each query that misses with what showed ins
 `--save` adds the queries to the saved set and drops those of rows Omarchy removed. A miss is
 fixed with a synonym, or for one item's own words, upstream.
 
-**Scripts and agents** reach the same index over shell IPC: `find(text)` rebuilds it if the
+**Scripts and agents** ([setup and usage](../wheel.md#from-a-script-or-an-agent)) reach the
+same index over shell IPC: `find(text)` rebuilds it if the
 wheel is closed, filters to rows `act()` can run, and returns the top 10 of `MenuIndex.search`
 as JSON; `launch(key)` runs the row whose `keyOf` (or, for a window, address) matches through
 `act()`, which `run()` also queues. Neither calls `countUse`, so an agent cannot skew your
 ranking. `tests/wheel-actions.js` covers both. `bin/wheely` wraps the two calls for a terminal,
 joining its words into one query, and `bin/wheely-mcp` serves them as MCP tools over stdio
-(`tests/wheely-mcp.py`).
+(`tests/wheely-mcp.py`). The skill, `plugins/xpo.wheel/skills/wheely`, is linked into agents'
+skills folders by `install.sh` (`SKILL_DIRS` in `scripts/shell-files.sh`).
 
 **File search** (`/`) has too many matches to sort: it buckets them by rank and name
 length as it scans, keeping the first 40 of each tie. A file opened before leads its

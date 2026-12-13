@@ -565,14 +565,14 @@ Item {
     else if (e.action) Util.execDetached(e.action)
   }
 
-  // For scripts and agents: `omarchy-shell shell call xpo.wheel find '<text>'` lists the rows a search
-  // ranks first as JSON, and `... launch '<key>'` runs one by its key. Neither counts as your pick.
+  // For scripts and agents (bin/wheely, bin/wheely-mcp): `shell call xpo.wheel find|launch`.
+  // Neither counts as your pick.
   function runnable(e) { return !e.node && !e.setting && !e.manual }
   // Windows have no use-count key, so their address names them.
   function rowKey(e) { return MenuIndex.keyOf(e) || e.address || "" }
   function find(text) {
     if (!root.opened) root.rebuildIndex()
-    // A window's label is its title, so its kind tells it from the app of the same name.
+    // In MenuIndex.KIND order. A window's label is its title, so its kind tells it from the app of that name.
     var kinds = ["panel", "window", "app", "theme or font", "menu", "keybinding"]
     return JSON.stringify(MenuIndex.search(root.index.filter(root.runnable), text, 10, root.uses)
       .map(function (e) { return { label: e.label, trail: e.trail || "", kind: kinds[e.kind], key: root.rowKey(e) } }))

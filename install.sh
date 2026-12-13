@@ -82,6 +82,11 @@ done
 
 (( ${#ids[@]} )) && echo "plugins: ${ids[*]}"
 
+for dir in "${SKILL_DIRS[@]}"; do
+  [[ -d $dir ]] && { [[ ! -e $dir/wheely && ! -L $dir/wheely ]] || is_our_skill "$dir/wheely"; } &&
+    ln -sfn "$REPO/plugins/xpo.wheel/skills/wheely" "$dir/wheely"
+done
+
 # The copied hook is a shell-quoted trampoline back to this checkout.
 hook_dir=$(mktemp -d) || exit 1
 printf '#!/bin/bash\nexec %q\n' "$REPO/install.sh" > "$hook_dir/wheely" &&

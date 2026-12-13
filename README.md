@@ -30,9 +30,7 @@ https://github.com/user-attachments/assets/ae1dd625-12f5-46b3-b646-ba1e9c9a67e1
   [Guide](docs/wallpaper.md)
 - **Agents**: any agent can search and launch through the wheel, ranked as you would see it,
   with the `find` and `launch` tools of `wheely-mcp` (`claude mcp add wheely -- wheely-mcp`) or
-  the `wheely find` and `wheely launch` commands. In our test, Gemma 4 E4B did 81% of 26 desktop
-  tasks this way against 42% with shell commands, in half the time.
-  [Guide](docs/wheel.md#from-a-script-or-an-agent)
+  the `wheely find` and `wheely launch` commands. [Guide](docs/wheel.md#from-a-script-or-an-agent)
 
 ## Install
 
