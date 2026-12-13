@@ -41,7 +41,11 @@ def answer(message):
         run = subprocess.run(["omarchy-shell", "shell", "call", "xpo.wheel", params["name"], value],
                              capture_output=True, text=True)
         text = (run.stdout or run.stderr).strip() or "the wheel did not answer: is the Omarchy shell running?"
-        return {"content": [{"type": "text", "text": text}], "isError": run.returncode != 0}
+        # A bare "none" reads as done to a small model; say what went wrong and how to go on.
+        missed = params["name"] == "launch" and text == "none"
+        if missed:
+            text = f"Nothing ran: no row has the key {value!r}. Launch a key exactly as find returned it, or find again."
+        return {"content": [{"type": "text", "text": text}], "isError": missed or run.returncode != 0}
     raise LookupError(f"unknown {'tool' if method == 'tools/call' else 'method'}: {params.get('name') or method}")
 
 
