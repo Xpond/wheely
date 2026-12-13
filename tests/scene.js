@@ -10,14 +10,13 @@ const parallax = read("Parallax.qml", background)
 
 // ShaderEffects bind uniforms by name, including required QML properties.
 const effects = {
-  logo: wheel.slice(wheel.indexOf("ShaderEffect {")).match(/^[^]*?\n    \}/)[0],
-  fluid: read("Fluid.qml"),
-  ring: read("RingTrack.qml").split("ShaderEffect {")[1],
-  parallax: parallax.slice(parallax.indexOf("ShaderEffect {")).match(/^[^]*?\n    \}/)[0],
+  logo: [wheel.slice(wheel.indexOf("ShaderEffect {")).match(/^[^]*?\n    \}/)[0], plugin],
+  fluid: [read("Fluid.qml"), plugin],
+  ring: [read("RingTrack.qml").split("ShaderEffect {")[1], plugin],
+  parallax: [parallax.slice(parallax.indexOf("ShaderEffect {")).match(/^[^]*?\n    \}/)[0], background],
 }
-for (const [name, effect] of Object.entries(effects)) {
-  // Each shader sits beside the QML that loads it.
-  const dir = name === "parallax" ? background : plugin
+// Each shader sits beside the QML that loads it.
+for (const [name, [effect, dir]] of Object.entries(effects)) {
   const frag = read(name + ".frag", dir)
   const block = frag.match(/uniform buf \{([^]*?)\}/)[1]
   const declared = new Set([

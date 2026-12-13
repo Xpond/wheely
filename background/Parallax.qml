@@ -50,7 +50,7 @@ Item {
   readonly property int workspace: panel ? Hyprland.monitorFor(panel.screen)?.activeWorkspace?.id ?? 0 : 0
   property int lastWorkspace: 0
   onWorkspaceChanged: {
-    if (depthOn && lastWorkspace > 0 && workspace > 0 && workspace !== lastWorkspace && panel.visible)
+    if (depthOn && lastWorkspace > 0 && workspace > 0 && workspace !== lastWorkspace && shown)
       glideTarget = Math.max(-1.2, Math.min(1.2, glideTarget + (workspace > lastWorkspace ? -1 : 1)))
     if (workspace > 0) lastWorkspace = workspace
   }
@@ -75,8 +75,7 @@ Item {
   }
 
   FrameAnimation {
-    running: (!root.settled || root.stir + root.glow > 0 || root.time < root.burst0.z + 0.7)
-      && root.panel !== null && root.panel.visible
+    running: (!root.settled || root.stir + root.glow > 0 || root.time < root.burst0.z + 0.7) && root.shown
     onTriggered: {
       // After a stall, one long step would jump; none is longer than a 30 Hz frame.
       const dt = Math.min(frameTime, 1 / 30)
