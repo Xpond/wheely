@@ -570,10 +570,12 @@ Item {
   function runnable(e) { return !e.node && !e.setting && !e.manual }
   // Windows have no use-count key, so their address names them.
   function rowKey(e) { return MenuIndex.keyOf(e) || e.address || "" }
+  // A window's label is its title, so a reader needs to be told it from the app of the same name.
+  readonly property var kindNames: ["panel", "window", "app", "theme or font", "menu", "keybinding"]
   function find(text) {
     if (!root.opened) root.rebuildIndex()
     return JSON.stringify(MenuIndex.search(root.index.filter(root.runnable), text, 10, root.uses)
-      .map(function (e) { return { label: e.label, trail: e.trail || "", key: root.rowKey(e) } }))
+      .map(function (e) { return { label: e.label, trail: e.trail || "", kind: root.kindNames[e.kind], key: root.rowKey(e) } }))
   }
   function launch(key) {
     if (!root.opened) root.rebuildIndex()

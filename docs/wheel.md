@@ -52,12 +52,12 @@ The same search answers from a terminal, ranked the same way, without opening th
 
 ```bash
 omarchy-shell shell call xpo.wheel find 'stay awake'
-# [{"label":"Stay Awake","trail":"Trigger › Toggle · Super Ctrl I","key":"trigger.toggle.idle-lock-on"}]
+# [{"label":"Stay Awake","trail":"Trigger › Toggle · Super Ctrl I","kind":"menu","key":"trigger.toggle.idle-lock-on"}]
 omarchy-shell shell call xpo.wheel launch 'trigger.toggle.idle-lock-on'   # ok, or none
 ```
 
-`find` lists up to 10 rows that can run: apps, windows (keyed by address), menu entries,
-keybindings, themes and fonts. Submenus, settings, files and the manual are left out. A launch
+`find` lists up to 10 rows that can run: apps, windows (keyed by address, labelled by their title),
+menu entries, keybindings, themes and fonts, each with its `kind`. Submenus, settings, files and the manual are left out. A launch
 from here does not count as your pick, so it does not change your ranking.
 
 ## Pinning

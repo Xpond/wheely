@@ -64,15 +64,17 @@ console.log("ok: picks execute once after unmapping with exact arguments")
     { label: "Install", id: "install", node: [], keywords: "install", kind: 4 },
     { label: "notes.md - Editor", address: "0xabc", trail: "Workspace 2", keywords: "notes md editor", kind: 1 }
   ]
-  const root = { opened: false, home: "/home/test", folders: [], index: rows, uses: {}, countUse: e => picks.push(e),
+  const root = { opened: false, home: "/home/test", folders: [], index: rows,
+    kindNames: ["panel", "window", "app", "theme or font", "menu", "keybinding"], uses: {}, countUse: e => picks.push(e),
     rebuildIndex: () => rebuilt.push(1) }
   const scope = { root, MenuIndex: M,
     Util: { execDetached: command => effects.push(["action", command]) },
     Hyprland: { dispatch: command => effects.push(["window", command]) } }
   for (const name of ["act", "runnable", "rowKey", "find", "launch"]) root[name] = method(wheelSource, name, scope)
-  assert.deepEqual(JSON.parse(root.find("lock")), [{ label: "Lock", trail: "", key: "system.lock" }])
+  assert.deepEqual(JSON.parse(root.find("lock")), [{ label: "Lock", trail: "", kind: "menu", key: "system.lock" }])
   assert.deepEqual(JSON.parse(root.find("install")), [], "a submenu cannot be launched, so it is not listed")
-  assert.equal(JSON.parse(root.find("notes"))[0].key, "0xabc", "a window is named by its address")
+  assert.deepEqual(JSON.parse(root.find("notes"))[0], { label: "notes.md - Editor", trail: "Workspace 2", kind: "window", key: "0xabc" },
+    "a window is named by its address and told from an app")
   assert.equal(root.launch("system.lock"), "ok")
   assert.equal(root.launch("0xabc"), "ok")
   assert.equal(root.launch("install"), "none")
