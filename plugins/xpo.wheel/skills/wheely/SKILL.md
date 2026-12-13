@@ -15,7 +15,7 @@ wheely launch 'omarchy.network'   # ok, or none
 
 1. `find` with a few of the user's words. It answers up to 10 rows as JSON: `label`, `trail` (where
    it lives), `kind` (app, window, menu, keybinding, panel, theme or font) and `key`. A window's label
-   is its title.
+   is its title. Every row runs with `launch`, a keybinding too: it does what its keys do.
 2. Pick the row that does what the user asked, and `launch` its key, in single quotes as `find`
    gave it. If none fits, `find` with other words.
 3. Launch one row, then stop: what it opens shows on the user's screen.

@@ -17,9 +17,12 @@ def tool(name, description, param, about):
 TOOLS = [
     tool("find", "Search everything this Omarchy desktop can do: settings panels such as wifi or bluetooth, apps, open "
          "windows, workspaces, toggles, menu actions and keyboard shortcuts. Returns up to 10 rows as JSON: label, "
-         "trail (where it lives), kind and key. A window's label is its title.", "text", "A few words, like a search box"),
+         "trail (where it lives), kind and key. A window's label is its title. Every row runs with launch, a keybinding "
+         "too: launch does what its keys do.", "text", "A few words, like a search box"),
     tool("launch", "Run one row find returned, by its key; what it opens shows on the user's screen. Answers ok, or "
-         "none when no row has the key.", "key", "The key of a row find returned"),
+         "none when no row has the key. Opening a panel, app or window, a toggle or the volume needs no confirmation: "
+         "launch it. Ask the user first only before a row that removes, shuts down, logs out or locks.", "key",
+         "The key of a row find returned"),
 ]
 ARGUMENT = {"find": "text", "launch": "key"}
 
