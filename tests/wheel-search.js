@@ -40,6 +40,23 @@ assert.deepEqual(M.search(spread, "workspace", 40, {}).map(r => r.label),
   ["Server", "Docs", "Notes", "Switch to workspace 2"])
 assert.deepEqual(M.search(spread, "workspace 2", 40, {}).map(r => r.label), ["Server", "Switch to workspace 2", "Docs", "Notes"])
 
+// A terminal titled just "nvim" finds by the file it edits, run by its shell or directly; a
+// browser's own processes and an idle shell add nothing, and flags are left out.
+const commands = M.terminalCommands(["100 1 /usr/bin/kitty", "101 100 /usr/bin/fish", "102 101 nvim --clean groceries.md", "103 102 nvim --embed groceries.md",
+  "104 100 kitten __watch_conf__ 100", "200 1 kitty", "201 200 -bash", "300 1 /opt/brave/brave", "301 300 brave --type=renderer",
+  "400 1 kitty", "401 400 /usr/bin/btop", "500 1 kitty", "501 500 fish",
+  "502 501 curl -H Authorization: Bearer sk-live-123 https://api.example.com/v1?key=abc -o out.json",
+  "600 1 kitty", "601 600 psql postgres://me:hunter2@db/prod"].join("\n"))
+assert.deepEqual(commands, { 100: "nvim groceries.md", 400: "btop", 500: "curl out.json", 600: "psql" },
+  "only a program's name and its files count, never a token or password")
+const editing = M.liveRows({ apps: [], focusOrder: [], commands, windows: [
+  { title: "nvim", address: "a", lastIpcObject: { pid: 100 }, wayland: { appId: "kitty" }, workspace: { name: "3" } },
+  { title: "nvim", address: "e", lastIpcObject: { pid: 500 }, wayland: { appId: "kitty" }, workspace: { name: "4" } }] })
+assert.deepEqual(M.search(editing, "groceries list", 40, {}).map(r => r.trail), ["Workspace 3 · kitty · nvim groceries.md"])
+assert.deepEqual(M.search(M.liveRows({ apps: [], focusOrder: [], commands: { 100: "nvim /home/u/notes/groceries.md" },
+  windows: [{ title: "nvim", address: "a", lastIpcObject: { pid: 100 }, wayland: { appId: "kitty" }, workspace: { name: "3" } }] }), "notes", 40, {})
+  .map(r => r.trail), ["Workspace 3 · kitty · nvim groceries.md"], "the trail names a file, its folders still search")
+
 // A term found inside a word still finds a menu row, below rows it starts a word in.
 const inside = M.menuRows({
   "trigger.capture.screenrecord": { label: "Screenrecording", action: "rec" },

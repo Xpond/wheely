@@ -444,6 +444,32 @@ function menuRows(items, cond) {
   return out
 }
 
+// What runs in each terminal, by the terminal's pid: a terminal titled just "nvim" still finds
+// as "groceries" while it edits groceries.md. From `ps -e -o pid=,ppid=,args=`, a terminal's
+// programs count, run directly or by its shell: each by its name and the files it was given, so a
+// token or password on a command line never reaches the trail or an agent's find.
+var TERMINALS = /^(kitty|alacritty|ghostty|foot|wezterm-gui|konsole|xterm)$/
+var SHELLS = /^-?(bash|zsh|fish|sh|dash|nu)$/
+var FILE = /^[^-\s?=:@][^\s?=:@]*\.\w{1,8}$/
+function terminalCommands(ps) {
+  var rows = lines(ps), parent = {}, args = {}
+  for (var i = 0; i < rows.length; i++) {
+    var m = rows[i].match(/^(\d+)\s+(\d+)\s+(.+)$/)
+    if (m) { parent[m[1]] = m[2]; args[m[1]] = m[3].split(/\s+/) }
+  }
+  var name = function (pid) { return args[pid] ? args[pid][0].replace(/.*\//, "") : "" }
+  var out = {}
+  for (var pid in args) {
+    var up = parent[pid]
+    if (SHELLS.test(name(pid)) || name(pid) === "kitten") continue
+    if (SHELLS.test(name(up))) up = parent[up]
+    if (!TERMINALS.test(name(up))) continue
+    var words = [name(pid)].concat(args[pid].slice(1).filter(function (a) { return FILE.test(a) })).join(" ")
+    out[up] = ((out[up] ? out[up] + " " : "") + words).slice(0, 200)
+  }
+  return out
+}
+
 function liveRows(sources) {
   var out = []
   // App rows launch by desktop id and carry icon names.
@@ -475,12 +501,16 @@ function liveRows(sources) {
     var title = String(t.title || appId)
     if (!title) continue
     var where = t.workspace ? "Workspace " + t.workspace.name.replace(/^special:/, "") : "Window"
+    // A terminal's command shows in its trail, telling two windows titled "nvim" apart.
+    var command = (sources.commands || {})[ipc.pid] || ""
+    if (title.toLowerCase().indexOf(command.toLowerCase()) !== -1) command = ""   // the title says it already
     out.push({
       icon: "󰖯", appIcon: iconByAppId[appId.toLowerCase()] || "", label: title,
-      trail: where + (appId ? " · " + appId : ""), address: "0x" + t.address,
+      trail: where + (appId ? " · " + appId : "") + (command ? " · " + command.replace(/\S*\//g, "") : ""),
+      address: "0x" + t.address,
       kind: KIND.window,
       recency: recencyOf(sources.focusOrder, t.address, ipc.focusHistoryID),
-      keywords: (title + " " + appId + " " + where).toLowerCase()
+      keywords: (title + " " + appId + " " + where + " " + command).toLowerCase()
     })
   }
   return out

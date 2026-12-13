@@ -322,7 +322,11 @@ menu or a submenu's title, so `wifi` opens Network and `restart wifi` restarts i
 `lock` lists Lock and Stay Awake before Clock), **uses**, **kind** (slice, window, app,
 theme/font, menu, keybinding), an **exact label**, **recency** (windows only, by focus order) and
 **label length**. A window whose words match counts as rank 0, since its title is written by the
-program and a query lands mid-string.
+program and a query lands mid-string. A terminal titled just `nvim` also searches by what it
+runs: the wheel reads `ps` for the programs each terminal window runs, directly or by its shell,
+again as windows open, close or retitle (`MenuIndex.terminalCommands`). Only a program's name and
+the files it was given count, so a token on a command line never shows; the row's trail names
+them, without their folders.
 
 **Keeping up with Omarchy.** New menu rows are searchable the day they ship; what can go stale
 is the vocabulary. `tests/wheel-live.js` checks that every synonym still leads to a word the
