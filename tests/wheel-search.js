@@ -42,12 +42,11 @@ assert.deepEqual(M.search(spread, "workspace 2", 40, {}).map(r => r.label), ["Se
 
 // A terminal titled just "nvim" finds by the file it edits, run by its shell or directly; a
 // browser's own processes and an idle shell add nothing, and flags are left out.
-const commands = M.terminalCommands(["100\t0xa", "200\t0xb", "300\t0xc", "--",
+const commands = M.terminalCommands(["100\t0xa", "200\t0xb", "300\t0xc", "400\t0xd", "--",
   "100 1 /usr/bin/kitty", "101 100 /usr/bin/fish", "102 101 nvim --clean groceries.md", "103 102 nvim --embed groceries.md",
   "104 100 kitten __watch_conf__ 100", "200 1 kitty", "201 200 -bash", "300 1 /opt/brave/brave", "301 300 brave --type=renderer",
   "400 1 kitty", "401 400 btop"].join("\n"))
-assert.deepEqual(commands, { "0xa": "nvim groceries.md" })
-assert.deepEqual(M.terminalCommands("400\t0xd\n--\n400 1 kitty\n401 400 btop"), { "0xd": "btop" })
+assert.deepEqual(commands, { "0xa": "nvim groceries.md", "0xd": "btop" })
 const editing = M.liveRows({ apps: [], focusOrder: [], commands, windows: [
   { title: "nvim", address: "a", wayland: { appId: "kitty" }, workspace: { name: "3" } },
   { title: "nvim", address: "e", wayland: { appId: "kitty" }, workspace: { name: "4" } }] })

@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""The wheel's find and launch as MCP tools, for any agent that speaks MCP (stdio, one JSON-RPC message a line).
-
-Agents use tools they are given far more reliably than commands a skill describes: with these, pi on a
-small local model searched the wheel for every desktop request, against one in four through `wheely`.
-"""
+"""The wheel's find and launch as MCP tools, for any agent that speaks MCP (stdio, one JSON-RPC message a line)."""
 import json
 import subprocess
 import sys
@@ -19,8 +15,8 @@ TOOLS = [
          "windows, workspaces, toggles, menu actions and keyboard shortcuts. Returns up to 10 rows as JSON: label, "
          "trail (where it lives), kind and key. A window's label is its title. Every row runs with launch, a keybinding "
          "too: launch does what its keys do.", "text", "A few words, like a search box"),
-    tool("launch", "Run one row find returned, by its key; what it opens shows on the user's screen. Answers ok, or "
-         "none when no row has the key. Opening a panel, app or window, a toggle or the volume needs no confirmation: "
+    tool("launch", "Run one row find returned, by its key; what it opens shows on the user's screen. Answers ok. "
+         "Opening a panel, app or window, a toggle or the volume needs no confirmation: "
          "launch it. Ask the user first only before a row that removes, shuts down, logs out or locks.", "key",
          "The key of a row find returned"),
 ]

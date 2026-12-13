@@ -495,7 +495,7 @@ function liveRows(sources) {
     var title = String(t.title || appId)
     if (!title) continue
     var where = t.workspace ? "Workspace " + t.workspace.name.replace(/^special:/, "") : "Window"
-    // The command a terminal runs is named in its trail, so "nvim" can be told from "nvim".
+    // A terminal's command shows in its trail, telling two windows titled "nvim" apart.
     var command = (sources.commands || {})["0x" + t.address] || ""
     if (title.toLowerCase().indexOf(command.toLowerCase()) !== -1) command = ""   // the title says it already
     out.push({

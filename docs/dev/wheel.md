@@ -340,8 +340,7 @@ as JSON; `launch(key)` runs the row whose `keyOf` (or, for a window, address) ma
 `act()`, which `run()` also queues. Neither calls `countUse`, so an agent cannot skew your
 ranking. `tests/wheel-actions.js` covers both. `bin/wheely` wraps the two calls for a terminal,
 joining its words into one query, and `bin/wheely-mcp` serves them as MCP tools over stdio
-(`tests/wheely-mcp.py`): small models reach for a tool they are given, not for a command a skill
-describes.
+(`tests/wheely-mcp.py`).
 
 **File search** (`/`) has too many matches to sort: it buckets them by rank and name
 length as it scans, keeping the first 40 of each tie. A file opened before leads its
