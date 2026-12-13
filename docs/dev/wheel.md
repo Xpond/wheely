@@ -304,9 +304,9 @@ When rows refresh, the selection follows its action to the new position and clea
 if the action is gone or changed, so a refresh cannot turn a selected Logout into
 Reboot.
 
-**Matching.** A query word matches a row's label, menu path, search words (a menu entry's
-`aliases`, `searchTerms` and description) or keys, at the
-start of a word or inside one, so `record` finds Screenrecording, `night light` Nightlight and
+**Matching.** A query word matches a row's label, menu path and its submenus' titles, search
+words (a menu entry's `aliases`, `searchTerms` and description) or keys, at the start of a word
+or inside one, so `record` finds Screenrecording, `night light` Nightlight and
 `super l` Lock. `SYNONYMS` adds the menu's name for an everyday word (`wifi` network, `louder`
 up, `uninstall` remove), matched only as a whole word, and `FILLER` words (`open`, `the`, `my`)
 are dropped unless the query is nothing else. A row holding every word comes first; one
@@ -315,14 +315,18 @@ query's weight, where a word weighs `log(1 + rows / rows holding it)`: `wifi` ca
 settings`, `settings` hardly does. A word no row holds is ignored, so `prevent sleep` is a
 search for `sleep`.
 
-Rows sort on **cover** (that weight), **rank** (label prefix, label phrase, a word in the
-label, a word elsewhere, then only inside a word, so `lock` lists Lock and Stay Awake before
-Clock), **uses**, **kind** (slice, window, app, theme/font, menu, keybinding), an **exact
-label**, **recency** (windows only, by focus order) and **label length**. A window whose words
-match counts as rank 0, since its title is written by the program and a query lands
-mid-string. A terminal titled just `nvim` also searches by what it runs: the wheel reads `ps` for
-the programs each terminal window runs, directly or by its shell, without their flags, again as
-windows open, close or retitle, and names the command in the row's trail (`MenuIndex.terminalCommands`).
+Rows sort on **cover** (that weight), **repair** (an action of Omarchy's Update menu, which
+restarts, resets or updates, follows rows matching as well unless a word names its place, the
+menu or a submenu's title, so `wifi` opens Network and `restart wifi` restarts it), **rank**
+(label prefix, label phrase, a word in the label, a word elsewhere, then only inside a word, so
+`lock` lists Lock and Stay Awake before Clock), **uses**, **kind** (slice, window, app,
+theme/font, menu, keybinding), an **exact label**, **recency** (windows only, by focus order) and
+**label length**. A window whose words match counts as rank 0, since its title is written by the
+program and a query lands mid-string. A terminal titled just `nvim` also searches by what it
+runs: the wheel reads `ps` for the programs each terminal window runs, directly or by its shell,
+again as windows open, close or retitle (`MenuIndex.terminalCommands`). Only a program's name and
+the files it was given count, so a token on a command line never shows; the row's trail names
+them, without their folders.
 
 **Keeping up with Omarchy.** New menu rows are searchable the day they ship; what can go stale
 is the vocabulary. `tests/wheel-live.js` checks that every synonym still leads to a word the
@@ -331,7 +335,18 @@ per menu, panel or setting id) still find their row in the top 8 at least 60% of
 `scripts/test-channels.sh` runs both against rc and edge before an update lands. For the rows
 an update adds, `scripts/search-audit.js` (needs Ollama, about 10 s a dozen rows) asks a local
 model what people would type, prints each query that misses with what showed instead, and with
-`--save` adds the queries to the saved set and drops those of rows Omarchy removed. A miss is fixed with a synonym, or for one item's own words, upstream.
+`--save` adds the queries to the saved set and drops those of rows Omarchy removed. A miss is
+fixed with a synonym, or for one item's own words, upstream.
+
+**Scripts and agents** ([setup and usage](../wheel.md#from-a-script-or-an-agent)) reach the
+same index over shell IPC: `find(text)` rebuilds it if the
+wheel is closed, filters to rows `act()` can run, and returns the top 10 of `MenuIndex.search`
+as JSON; `launch(key)` runs the row whose `keyOf` (or, for a window, address) matches through
+`act()`, which `run()` also queues. Neither calls `countUse`, so an agent cannot skew your
+ranking. `tests/wheel-actions.js` covers both. `bin/wheely` wraps the two calls for a terminal,
+joining its words into one query, and `bin/wheely-mcp` serves them as MCP tools over stdio
+(`tests/wheely-mcp.py`). The skill, `plugins/xpo.wheel/skills/wheely`, is linked into agents'
+skills folders by `install.sh` (`SKILL_DIRS` in `scripts/shell-files.sh`).
 
 **File search** (`/`) has too many matches to sort: it buckets them by rank and name
 length as it scans, keeping the first 40 of each tie. A file opened before leads its

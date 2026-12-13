@@ -87,6 +87,16 @@ assert.deepEqual(M.search(everyday, "the pizza", 40, {}), [], "filler alone foun
 assert.equal((M.search(M.menuRows({ "trigger.awake": { label: "Stay Awake", searchTerms: ["caffeine"], action: "a" } },
   M.NO_CONDITIONS), "caffeine", 40, {})[0] || {}).label, "Stay Awake")
 
+// An Update row restarts or resets; it follows rows matching as well unless the query names its
+// place, by its menu or its submenu's title: "wifi" opens Network, "restart wifi" restarts it.
+const repairs = M.panelRows(M.PANELS).concat(M.menuRows({ update: { label: "Update" },
+  "update.hardware": { label: "Hardware", title: "Restart" },
+  "update.hardware.wifi": { label: "Wi-Fi", action: "omarchy-restart-wifi" } }, M.NO_CONDITIONS))
+const leads = q => (M.search(repairs, q, 40, {})[0] || {}).label
+assert.equal(leads("wifi"), "Network")
+assert.equal(leads("restart wifi"), "Wi-Fi")
+assert.equal(leads("update wifi"), "Wi-Fi")
+
 // An independent scorer keeps stable ties in input order and returns original rows.
 function reference(rows, query, limit, uses) {
   const sep = /[^\p{L}\p{M}\p{N}]+/gu
@@ -122,10 +132,11 @@ function reference(rows, query, limit, uses) {
     const labelTokens = tokens(entry.label)
     const labelWords = " " + entry.label.toLowerCase().replace(sep, " ").trim() + " " + label + " "
     const inside = how.includes(2)
+    const repair = entry.repair && !terms.some((t, n) => holds(tokens(entry.repair), [], t, n) === 1) ? 1 : 0
     const rank = entry.kind === M.KIND.window && !inside || label.startsWith(squashed) ? 0
       : inside ? 4 : labelWords.includes(" " + spaced) ? 1
       : terms.some((t, n) => holds(labelTokens, [], t, n) === 1) ? 2 : 3
-    return { entry, order: [-cover, rank, -(uses[M.keyOf(entry)] || 0), entry.kind, label === squashed ? 0 : 1,
+    return { entry, order: [-cover, repair, rank, -(uses[M.keyOf(entry)] || 0), entry.kind, label === squashed ? 0 : 1,
       entry.recency || 0, entry.label.length, i] }
   }).filter(Boolean).sort((a, b) => {
     for (let i = 0; i < a.order.length; i++) if (a.order[i] !== b.order[i]) return a.order[i] - b.order[i]
@@ -137,7 +148,8 @@ const labels = ["Wi-Fi", "Wifi Settings", "Lock", "Lockscreen Designs", "Alacrit
   "System Monitor", "Open Files", "Files", "éclair", "हिन्दी", "Телеграм", "Audio Output", "Music", "---"]
 function fixture(renamed = false) {
   const menu = {}
-  for (let i = 0; i < 200; i++) menu["test.item" + i] = {
+  menu.update = { label: "Update", title: "Restart" }
+  for (let i = 0; i < 200; i++) menu[(i % 4 ? "test.item" : "update.item") + i] = {
     label: labels[i % labels.length], aliases: ["utility", "screen", "system"],
     description: "Menu " + i, action: "action " + i
   }
@@ -148,7 +160,8 @@ function fixture(renamed = false) {
   return M.panelRows(M.PANELS.concat(M.EXTRAS)).concat(M.menuRows(menu, M.NO_CONDITIONS),
     M.liveRows({ apps, windows, focusOrder: [] }), M.styles(labels, "", labels, ""))
 }
-const queries = ["", "  ", "a", "app", "ap", "0", "wifi", "wi fi", "wi-fi", "lock", "lockscreen",
+const queries = ["", "  ", "a", "app", "ap", "0", "wifi", "wi fi", "wi-fi", "restart wifi", "update lock", "lock",
+  "lockscreen",
   "files", "open f", "system", "sys m", "audio output", "screen", "utility", "renamed", "é", "हिन्दी", "тел",
   "---", "...", "  LOCK  ", "@#", "zzzz", "visual code", "audio - o", "acrit", "itor"]
 let checked = 0

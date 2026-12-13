@@ -1,7 +1,7 @@
 // Execute the wheel's queued launch branches without opening desktop targets.
 const assert = require("node:assert/strict")
 const { method } = require("./qml.js")
-const { wheelSource } = require("./wheel-source.js")
+const { M, wheelSource } = require("./wheel-source.js")
 const openedSource = wheelSource.match(/^  onOpenedChanged: \{([^]*?)^  }/m)[1]
 
 for (const [entry, expected] of [
@@ -24,10 +24,12 @@ for (const [entry, expected] of [
     shell: { toggle: (...args) => effects.push(["plugin", ...args]), panelSurfaceVisible() {} }
   }
   const Qt = { callLater: fn => later.push(fn) }
-  const run = method(wheelSource, "run", { root, unmap,
+  const scope = { root, unmap,
     Util: { execDetached: command => effects.push(["action", command]) },
     Quickshell: { execDetached: argv => effects.push(["exec", [...argv]]) },
-    Hyprland: { dispatch: command => effects.push(["window", command]) } })
+    Hyprland: { dispatch: command => effects.push(["window", command]) } }
+  root.act = method(wheelSource, "act", scope)
+  const run = method(wheelSource, "run", scope)
   const openedChanged = new Function("root", "Qt", "spin", openedSource).bind(null, root, Qt, { stop() {} })
 
   run(null)
@@ -53,3 +55,32 @@ for (const [entry, expected] of [
   assert.equal(root.launched, entry.plugin || "")
 }
 console.log("ok: picks execute once after unmapping with exact arguments")
+
+// Scripts and agents search and launch by key, through the same branches, without counting a pick.
+{
+  const effects = [], picks = [], rebuilt = []
+  const rows = [
+    { label: "Lock", id: "system.lock", action: "omarchy-lock-screen", keywords: "lock screen", kind: 4 },
+    { label: "Install", id: "install", node: [], keywords: "install", kind: 4 },
+    { label: "notes.md - Editor", address: "0xabc", trail: "Workspace 2", keywords: "notes md editor", kind: 1 }
+  ]
+  const root = { opened: false, home: "/home/test", folders: [], index: rows, launched: "clipboard",
+    uses: {}, countUse: e => picks.push(e),
+    rebuildIndex: () => rebuilt.push(1) }
+  const scope = { root, MenuIndex: M,
+    Util: { execDetached: command => effects.push(["action", command]) },
+    Hyprland: { dispatch: command => effects.push(["window", command]) } }
+  for (const name of ["act", "runnable", "rowKey", "find", "launch"]) root[name] = method(wheelSource, name, scope)
+  assert.deepEqual(JSON.parse(root.find("lock")), [{ label: "Lock", trail: "", kind: "menu", key: "system.lock" }])
+  assert.deepEqual(JSON.parse(root.find("install")), [], "a submenu cannot be launched, so it is not listed")
+  assert.deepEqual(JSON.parse(root.find("notes"))[0], { label: "notes.md - Editor", trail: "Workspace 2", kind: "window", key: "0xabc" },
+    "a window is named by its address and told from an app")
+  assert.equal(root.launch("system.lock"), "ok")
+  assert.equal(root.launch("0xabc"), "ok")
+  assert.equal(root.launch("install"), "none")
+  assert.deepEqual(effects, [["action", "omarchy-lock-screen"], ["window", 'hl.dsp.focus({ window = "address:0xabc" })']])
+  assert.deepEqual(picks, [], "an agent's launch counted as your pick")
+  assert.equal(root.launched, "", "Backspace in a panel an agent opened would return to the wheel")
+  assert.ok(rebuilt.length, "a closed wheel searched a stale index")
+}
+console.log("ok: find lists runnable rows as JSON and launch runs one by key")

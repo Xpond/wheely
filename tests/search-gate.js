@@ -8,7 +8,8 @@ const M = require("./qml.js").library("plugins/xpo.wheel/MenuIndex.js")
 
 const QUERIES = path.join(__dirname, "search-queries.json")
 const SHOWN = 8
-// 62.3% found when the queries were saved. Search is deterministic, so a drop is real; the margin
+// 62.3% found when the queries were saved, 62.0% since Update's restarts stopped leading for words such as
+// "browser" or "wifi" that some saved queries meant for them. Search is deterministic, so a drop is real; the margin
 // absorbs the drift new Omarchy rows bring to the word weights.
 const FLOOR = 0.60
 

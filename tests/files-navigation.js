@@ -107,6 +107,7 @@ const wheel = { root: { opened: true, home: "/home/test", folders: ["/mnt"], cou
 } }, unmap: { running: false }, MenuIndex: M,
   Quickshell: { execDetached: argv => calls.push([...argv]) },
   Hyprland: { dispatch: expression => calls.push(["dispatch", expression]) } }
+wheel.root.act = method(read("plugins/xpo.wheel/Wheel.qml"), "act", wheel)
 const runRow = method(read("plugins/xpo.wheel/Wheel.qml"), "run", wheel)
 runRow({ path: "/home/test/new.txt" })
 assert.equal(calls.at(-1)[0], "xpo.files")

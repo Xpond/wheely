@@ -97,6 +97,10 @@ const vocabulary = new Set(all.concat(M.manualRows(read(path.join(here, "manual.
   .flatMap(r => (r.label + " " + r.keywords + " " + (r.keys || "")).toLowerCase().split(/[^a-z0-9]+/)))
 const lost = [...new Set(Object.values(M.SYNONYMS).flatMap(v => v.split(" ")))].filter(w => !vocabulary.has(w))
 check(lost.length === 0, "every synonym leads to a word some row holds", lost.join(", "))
+// Update's restarts follow other rows unless asked for by place, which relies on Omarchy's `update.` ids.
+const top = q => M.keyOf(M.search(all, q, 1, {})[0] || {})
+check(top("wifi") === "omarchy.network" && top("restart wifi") === "update.hardware.wifi",
+      "wifi opens Network, restart wifi restarts it", `${top("wifi")}, ${top("restart wifi")}`)
 const gate = G.score(all, G.saved())
 check(gate.share >= G.FLOOR, `saved queries find their row in the top ${G.SHOWN}: `
       + `${(100 * gate.share).toFixed(1)}% of ${gate.total}, floor ${100 * G.FLOOR}%`,

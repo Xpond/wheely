@@ -428,7 +428,15 @@ function menuRows(items, cond) {
     row.kind = KIND.menu
     // A checked row is one choice of its submenu; picking it again cannot turn it off.
     if (e.checked) { row.choice = id.slice(0, id.lastIndexOf(".")); row.ticked = !!cond.checked[id] }
-    row.keywords = [e.label, trail.join(" "), String(id).replace(/[.]/g, " "),
+    // A submenu's title is searched too: Update › Hardware is titled Restart.
+    var titles = []
+    for (var up = id; up.indexOf(".") > 0;) {
+      up = up.slice(0, up.lastIndexOf("."))
+      if (items[up] && items[up].title) titles.push(items[up].title)
+    }
+    // An Update action restarts, resets or updates; search leads with it only when asked where it lives.
+    if (/^update\./.test(id) && e.action) row.repair = trail.concat(titles).join(" ")
+    row.keywords = [e.label, trail.join(" "), titles.join(" "), String(id).replace(/[.]/g, " "),
                     [].concat(e.aliases || [], e.searchTerms || []).join(" "), e.description || ""]
                    .join(" ").toLowerCase()
     out.push(row)
@@ -786,7 +794,8 @@ function search(index, query, limit, uses) {
     var e = index[i]
     // Rows are replaced when their sources refresh; normalize once on first search.
     var text = e._search || (e._search = {
-      keywords: words(e.keywords + (e.keys ? " " + e.keys : "")), ident: e.ident ? words(e.ident) : ""
+      keywords: words(e.keywords + (e.keys ? " " + e.keys : "")), ident: e.ident ? words(e.ident) : "",
+      repair: e.repair ? words(e.repair) : ""
     })
     var how = [], any = false
     for (var n = 0; n < terms.length; n++) {
@@ -812,12 +821,16 @@ function search(index, query, limit, uses) {
              : inside ? 4
              : startsWord(text.label, spaced) ? 1
              : terms.some(function (t, n) { return holds(text.label, "", t, also[n]) === 1 }) ? 2 : 3
-    hits.push({ cover: cover, rank: rank, exact: text.squashed === squashed ? 0 : 1,
+    // An Update row follows rows matching as well unless a word names its place: "wifi" opens
+    // Network, "restart wifi" or "update wifi" restarts it.
+    var repair = text.repair && !terms.some(function (t, n) { return holds(text.repair, "", t, also[n]) === 1 }) ? 1 : 0
+    hits.push({ cover: cover, repair: repair, rank: rank, exact: text.squashed === squashed ? 0 : 1,
                 uses: -(uses[keyOf(e)] || 0), len: e.label.length, entry: e })
   }
   // Among equal matches, picked rows come first, most picked first.
   hits.sort(function (a, b) {
     return b.cover - a.cover
+        || a.repair - b.repair
         || a.rank - b.rank
         || a.uses - b.uses
         || a.entry.kind - b.entry.kind

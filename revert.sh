@@ -41,6 +41,10 @@ for id in "${ids[@]}"; do
   fi
 done
 
+for dir in "${SKILL_DIRS[@]}"; do
+  if is_our_skill "$dir/wheely"; then rm "$dir/wheely"; fi
+done
+
 # Only bytes matching pacman's checksum are written, and only over files that are ours.
 failed=0
 stock=$(mktemp)
