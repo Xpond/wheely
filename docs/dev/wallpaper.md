@@ -57,7 +57,10 @@ the wallpaper moves as one flat layer. Turning it on asks
 `wheely-depth installed` first. That imports onnxruntime in the environment, so one a Python
 upgrade broke counts as missing. When it is missing, the row asks before `wheely-depth install`
 downloads anything. The download runs in the wheel's process, carries on after the wheel
-closes, and turns depth on when it ends. `tests/wheel-settings.js` walks each step.
+closes, and turns depth on when it ends. As it goes it prints `Downloaded N MB`, from pip's raw
+progress (`Progress <bytes> of <size>` for each file over 512 KB) and then the model's own, and the
+row shows `↓ N MB`. pip runs uncached, so it always downloads what the row said and leaves nothing
+outside the depth folder. `tests/wheel-settings.js` walks each step.
 
 After each map it gets, Parallax.qml runs `wheely-depth prefetch`, unless one is already running,
 to map the theme's other stills one at a time under the same lock. A theme switched to while one
@@ -79,6 +82,10 @@ WebPs.
   300 MB that inference never uses. The venv is 161 MB with its own numpy, so it is the same on
   every system, and needs no root. ImageMagick, which the shell already needs, decodes and writes
   the images, so Pillow is not needed either.
+- **Two threads, none spinning.** By default onnxruntime took every core and spun between steps:
+  1.3 s of inference a map. A screen recording of the first-time prefetch, about 20 s of that,
+  dropped a frame a second while the wallpaper moved. On two threads it is 2.3 s (3.0 s a map in
+  all), and the rest of the machine stays the desktop's.
 - **Videos are left to OWE.** OWE decodes and presents video in its own process. Its lock feed can
   bring frames into QML, but copies each one from the GPU to shared memory and back for as long as
   the video shows. The better route is parallax in OWE's own video shader, which already takes
@@ -111,7 +118,6 @@ Drawing costs about 8% of a thread in the shell, 7% in Hyprland, a fifth of the 
 and 4.5 W. It runs while the cursor moves over the desktop and about 2.5 s after each workspace
 switch. Switching every 2.5 s measured the same as constant motion.
 
-Depth maps, at `nice 19`: a new one takes 2.2 s and about 4 threads (45% of the machine), and its
-helper peaks at 545 MB while the model runs; a cached one 0.05 s. Prefetching a theme's 9 stills
-with none cached took 22 s. A map is about 50 KB on disk. In memory: one screen-sized layer (8 MB at
-1080p) and the map.
+Depth maps, at `nice 19` on two threads: a new one takes 3.0 s, and its helper peaks at 540 MB
+while the model runs; a cached one 0.05 s. Prefetching a theme's 9 stills with none cached took
+27 s. A map is about 50 KB on disk. In memory: one screen-sized layer (8 MB at 1080p) and the map.

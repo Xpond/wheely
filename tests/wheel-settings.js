@@ -137,7 +137,7 @@ const { M, wheelSource, binding, derive } = require("./wheel-source.js")
   const depthFile = { raw: "", text() { return this.raw }, setText(raw) { this.raw = raw } }
   const depthCheck = { running: false }, depthInstall = { running: false }
   const dp = { depthOn: false, depthState: "", editing: "", opened: true, windowed: false }
-  for (const name of ["edit", "setDepth", "depthChecked", "downloadDepth", "depthInstalled"])
+  for (const name of ["edit", "setDepth", "depthChecked", "downloadDepth", "depthProgress", "depthInstalled"])
     dp[name] = method(wheelSource, name, { root: dp, shellFile: depthFile, MenuIndex: M, depthCheck, depthInstall })
   derive(dp, "depthTrail", "editValue", "editNote")
   const depthKey = keymap("plugins/xpo.wheel/MenuKeys.js", dp)
@@ -154,7 +154,10 @@ const { M, wheelSource, binding, derive } = require("./wheel-source.js")
     assert.deepEqual([dp.editing, depthInstall.running], ["", false], key + " downloaded the model")
   }
   dp.editing = "depth"; depthKey("Key_Return")
-  assert.deepEqual([dp.editing, depthInstall.running, dp.depthTrail], ["", true, "Downloading"], "enter did not download")
+  assert.deepEqual([dp.editing, depthInstall.running, dp.depthTrail], ["", true, "↓ 0 MB"], "enter did not download")
+  // The row counts what has come down, from the lines wheely-depth install says it in; the rest are for a terminal.
+  dp.depthProgress("Downloaded 34 MB"); dp.depthProgress("Downloading the depth model, 26 MB")
+  assert.equal(dp.depthTrail, "↓ 34 MB", "the row did not count the download")
   dp.depthInstalled(1)
   assert.equal(dp.depthTrail, "Failed", "a failed download did not say so")
   // Installed by hand after that, the row turns depth on and no longer says Failed.

@@ -95,7 +95,7 @@ Item {
   // [wheely] depth from shell.toml. Off until turned on, and the first time, the row asks before
   // downloading.
   readonly property bool depthOn: Commons.Color.shellValues["wheely.depth"] === "on"
-  // While the download runs, or once it has failed, the depth row says so.
+  // While the download runs, the depth row counts what has come down; once it has failed, it says so.
   property string depthState: ""
   readonly property string depthTrail: root.depthState || (root.depthOn ? "On" : "Off")
   // The manual is search rows, and Enter on one shows all of it on one sheet.
@@ -597,8 +597,14 @@ Item {
   }
 
   function downloadDepth() {
-    root.depthState = "Downloading"
+    root.depthState = "↓ 0 MB"
     depthInstall.running = true
+  }
+
+  // wheely-depth install says "Downloaded N MB" as it goes; its other lines are for a terminal.
+  function depthProgress(line) {
+    const mb = /^Downloaded (\d+) MB$/.exec(line)
+    if (mb) root.depthState = "↓ " + mb[1] + " MB"
   }
 
   // The download carries on after the wheel closes; depth turns on once it is done.
@@ -1141,6 +1147,7 @@ Item {
   Process {
     id: depthInstall
     command: ["wheely-depth", "install"]
+    stdout: SplitParser { onRead: line => root.depthProgress(line) }
     onExited: code => root.depthInstalled(code)
   }
 

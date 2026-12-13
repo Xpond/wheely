@@ -44,16 +44,25 @@ with tempfile.TemporaryDirectory(prefix="wheely-depth-") as temporary:
     (Path(packages) / "onnxruntime/__init__.py").write_text('''
 from pathlib import Path
 
+class SessionOptions:
+    intra_op_num_threads = 0
+    spinning = "1"
+
+    def add_session_config_entry(self, key, value):
+        if key == "session.intra_op.allow_spinning":
+            self.spinning = value
+
 class InferenceSession:
-    def __init__(self, model, providers):
+    def __init__(self, model, options, providers):
         open(model).close()
+        self.options = options
 
     def get_inputs(self):
         return [type("Input", (), {"name": "pixel_values"})]
 
     def run(self, outputs, feed):
         with open(Path.home() / "runs", "a") as runs:
-            runs.write("run\\n")
+            runs.write(f"{self.options.intra_op_num_threads} threads, spinning {self.options.spinning}\\n")
         return [feed["pixel_values"].mean(axis=1)]
 ''')
     (data / "depth-anything-v2-small-int8.onnx").touch()
@@ -66,6 +75,8 @@ class InferenceSession:
     # Cropped about the centre, the split stays in the middle: the map is dark left, bright right.
     assert mean(landscape, "25%x100%+0+0") < 0.2 and mean(landscape, "25%x100%+720+0") > 0.8
     print("ok: a map is cropped about the centre, as the screen shows the wallpaper")
+    assert (home / "runs").read_text() == "2 threads, spinning 0\n"
+    print("ok: the model runs on two threads, none spinning, and leaves the rest of the machine to the desktop")
 
     copy = home / "copy.png"
     shutil.copy(wide, copy)
