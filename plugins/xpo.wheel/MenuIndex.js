@@ -703,36 +703,25 @@ function squash(text) {
   return String(text || "").toLowerCase().replace(NON_WORD, "")
 }
 
-// Everyday words for what the menu names otherwise. A query word also finds the start of these.
+// Everyday words for what the menu names otherwise; a query word also finds these, as whole words.
+// Each one helps: removing it loses queries in the audit behind tests/search-queries.json.
 var SYNONYMS = {
-  wifi: "network", wireless: "network", internet: "network browser", connection: "network", online: "network",
-  sleep: "suspend awake idle", caffeine: "awake", awake: "idle", nosleep: "awake",
-  sound: "audio volume", sounds: "audio volume", speaker: "audio", speakers: "audio", headphones: "audio bluetooth",
-  mute: "silence volume", louder: "up", quieter: "down", increase: "up", raise: "up", decrease: "down",
-  lower: "down", reduce: "down", dim: "brightness down", brighter: "brightness up", darker: "brightness down",
-  alert: "notifications", alerts: "notifications", notify: "notifications", dnd: "silence",
-  color: "theme", colors: "theme", colour: "theme", colours: "theme", look: "appearance theme",
-  style: "appearance theme", visual: "appearance", wallpaper: "background", wallpapers: "background",
-  computer: "system", pc: "system", machine: "system", restart: "reboot", poweroff: "shutdown",
-  signout: "logout", upgrade: "update", upgrades: "update", uninstall: "remove", delete: "remove",
-  add: "install", get: "install", download: "install", software: "apps install", program: "apps",
-  programs: "apps", application: "apps", applications: "apps", launcher: "apps",
-  preferences: "setup", configuration: "setup config", configure: "setup",
-  console: "terminal", command: "terminal cli", cmd: "terminal", shell: "terminal",
-  coding: "development editor code", programming: "development editor code", developer: "development",
-  ide: "editor", assistant: "ai", llm: "ai", chatbot: "ai", chat: "ai", voice: "dictation",
-  speech: "dictation", game: "gaming", games: "gaming", play: "gaming", date: "calendar clock",
-  today: "calendar clock", time: "clock", alarm: "reminder", timer: "reminder", remind: "reminder",
-  grab: "capture screenshot", snap: "screenshot", snip: "screenshot", screengrab: "screenshot",
+  wifi: "network", internet: "network browser", connection: "network", sleep: "suspend awake idle",
+  caffeine: "awake", sound: "audio volume", speaker: "audio", speakers: "audio",
+  headphones: "audio bluetooth", louder: "up", quieter: "down", increase: "up", lower: "down",
+  dim: "brightness down", brighter: "brightness up", darker: "brightness down", alerts: "notifications",
+  colors: "theme", look: "appearance theme", wallpaper: "background", computer: "system", machine: "system",
+  restart: "reboot", uninstall: "remove", delete: "remove", add: "install", get: "install",
+  download: "install", software: "apps install", programs: "apps", application: "apps", applications: "apps",
+  preferences: "setup", configuration: "setup config", command: "terminal cli", shell: "terminal",
+  coding: "development editor code", programming: "development editor code", assistant: "ai",
+  voice: "dictation", speech: "dictation", game: "gaming", games: "gaming", play: "gaming",
+  today: "calendar clock", alarm: "reminder", timer: "reminder", grab: "capture screenshot",
   video: "screenrecord", recording: "screenrecord", copy: "clipboard", paste: "clipboard",
-  documents: "files folder", explorer: "files", folders: "folder", undo: "restore snapshot",
-  revert: "restore snapshot", rollback: "snapshot", backup: "snapshot", help: "learn manual",
-  tutorial: "learn", guide: "learn manual", docs: "learn manual", manual: "learn",
-  shortcuts: "keybindings", hotkeys: "keybindings", shortcut: "keybindings", hotkey: "keybindings",
-  info: "about", information: "about", version: "about", specs: "about", printer: "print",
-  quit: "close", kill: "close", maximize: "full", transparency: "transparent", opacity: "transparent",
-  taskbar: "bar", statusbar: "bar", topbar: "bar", one: "1", two: "2", three: "3", four: "4",
-  five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10"
+  documents: "files folder", undo: "restore snapshot", revert: "restore snapshot", help: "learn manual",
+  shortcuts: "keybindings", info: "about", version: "about", kill: "close", maximize: "full", taskbar: "bar",
+  one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9",
+  ten: "10"
 }
 
 // How a row holds one query word: 1 starts one of its words, 2 sits inside one, 0 not at all.
@@ -750,8 +739,9 @@ function holds(text, term, also) {
 var PARTIAL = 0.3
 
 // Words that say nothing about which row is meant, dropped unless the query is only these.
-var FILLER = { the: 1, a: 1, an: 1, my: 1, me: 1, to: 1, of: 1, for: 1, in: 1, and: 1, i: 1, want: 1,
-               please: 1, how: 1, do: 1, is: 1, it: 1, this: 1, open: 1, turn: 1, make: 1, can: 1 }
+// Not "in" (zoom in, log in) or "i" (Super Ctrl I).
+var FILLER = { the: 1, a: 1, an: 1, my: 1, me: 1, to: 1, of: 1, for: 1, and: 1, want: 1, please: 1,
+               how: 1, do: 1, is: 1, it: 1, this: 1, open: 1, turn: 1, make: 1, can: 1 }
 
 function search(index, query, limit, uses) {
   var q = String(query || "").trim().toLowerCase()

@@ -89,19 +89,17 @@ const joined = fixed.filter((r, i) => counted[i] !== r).length
 check(unfound.length === 0, `every keybinding is found by its description `
       + `(${counted.length - fixed.length} own rows, ${joined} joined)`, unfound.map(b => b.label).join(", "))
 
-// A synonym leads to a word Omarchy uses: one it renames would find nothing. Rows a condition hides
-// now, like Stay Awake while it is on, count, as does the manual.
-const every = counted.concat(M.menuRows(items, M.NO_CONDITIONS), M.manualRows(read(path.join(here, "manual.md"))))
-const vocabulary = new Set(every.flatMap(r => (r.label + " " + r.keywords + " " + (r.keys || ""))
-  .toLowerCase().split(/[^a-z0-9]+/)))
-const lost = [...new Set(Object.values(M.SYNONYMS).flatMap(v => v.split(" ")))].filter(w => !vocabulary.has(w))
-check(lost.length === 0, "every synonym leads to a word some row holds", lost.join(", "))
-
-// Saved everyday queries still find their rows: a rename upstream, or a search change, that loses
-// them shows here. scripts/search-audit adds queries for rows that have none.
+// Every row, hidden by a condition now or not: each synonym still leads to a word one holds, and the
+// saved everyday queries still find their rows, so an upstream rename or a search change shows here.
+// scripts/search-audit.js adds queries for rows that have none.
 const G = require("./search-gate.js")
 const menu = G.installed(omarchy)
-const gate = G.score(G.rowsFor(menu.items, menu.binds), G.saved())
+const all = G.rowsFor(menu.items, menu.binds)
+const vocabulary = new Set(all.concat(M.manualRows(read(path.join(here, "manual.md"))))
+  .flatMap(r => (r.label + " " + r.keywords + " " + (r.keys || "")).toLowerCase().split(/[^a-z0-9]+/)))
+const lost = [...new Set(Object.values(M.SYNONYMS).flatMap(v => v.split(" ")))].filter(w => !vocabulary.has(w))
+check(lost.length === 0, "every synonym leads to a word some row holds", lost.join(", "))
+const gate = G.score(all, G.saved())
 check(gate.share >= G.FLOOR, `saved queries find their row in the top ${G.SHOWN}: `
       + `${(100 * gate.share).toFixed(1)}% of ${gate.total}, floor ${100 * G.FLOOR}%`,
       gate.misses.slice(0, 5).map(m => `"${m.query}" → ${m.id}`).join(", "))

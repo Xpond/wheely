@@ -63,15 +63,15 @@ const everyday = M.withBindings(M.panelRows(M.PANELS).concat(M.menuRows(everyday
   "XF86AudioRaiseVolume → Volume up\texec\tvol +5\n"), everydayMenu)
 const first = q => (M.search(everyday, q, 40, {})[0] || {}).label
 assert.equal(first("wifi"), "Network")
-// Omarchy's search-only words, which unlike aliases are no menu routes, are search words here too.
-assert.equal((M.search(M.menuRows({ "trigger.awake": { label: "Stay Awake", searchTerms: ["caffeine"], action: "a" } },
-  M.NO_CONDITIONS), "caffeine", 40, {})[0] || {}).label, "Stay Awake")
 assert.equal(first("open the wifi settings"), "Network")
 assert.equal(first("install software"), "Install")
 assert.equal(first("super l"), "Lock")
 assert.equal(first("louder"), "Volume up")
 assert.ok(!M.search(everyday, "louder", 40, {}).some(r => r.label === "Update"), "louder found Update")
 assert.deepEqual(M.search(everyday, "the pizza", 40, {}), [], "filler alone found rows")
+// Omarchy's search-only words, which unlike aliases are no menu routes, are search words here too.
+assert.equal((M.search(M.menuRows({ "trigger.awake": { label: "Stay Awake", searchTerms: ["caffeine"], action: "a" } },
+  M.NO_CONDITIONS), "caffeine", 40, {})[0] || {}).label, "Stay Awake")
 
 // An independent scorer keeps stable ties in input order and returns original rows.
 function reference(rows, query, limit, uses) {
