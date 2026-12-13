@@ -329,7 +329,8 @@ per menu, panel or setting id) still find their row in the top 8 at least 60% of
 `scripts/test-channels.sh` runs both against rc and edge before an update lands. For the rows
 an update adds, `scripts/search-audit.js` (needs Ollama, about 10 s a dozen rows) asks a local
 model what people would type, prints each query that misses with what showed instead, and with
-`--save` adds the queries to the saved set and drops those of rows Omarchy removed. A miss is fixed with a synonym, or for one item's own words, upstream.
+`--save` adds the queries to the saved set and drops those of rows Omarchy removed. A miss is
+fixed with a synonym, or for one item's own words, upstream.
 
 **Scripts and agents** reach the same index over shell IPC: `find(text)` rebuilds it if the
 wheel is closed, filters to rows `act()` can run, and returns the top 10 of `MenuIndex.search`

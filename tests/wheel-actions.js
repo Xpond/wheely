@@ -64,7 +64,7 @@ console.log("ok: picks execute once after unmapping with exact arguments")
     { label: "Install", id: "install", node: [], keywords: "install", kind: 4 },
     { label: "notes.md - Editor", address: "0xabc", trail: "Workspace 2", keywords: "notes md editor", kind: 1 }
   ]
-  const root = { opened: false, home: "/home/test", folders: [], index: rows,
+  const root = { opened: false, home: "/home/test", folders: [], index: rows, launched: "clipboard",
     uses: {}, countUse: e => picks.push(e),
     rebuildIndex: () => rebuilt.push(1) }
   const scope = { root, MenuIndex: M,
@@ -80,6 +80,7 @@ console.log("ok: picks execute once after unmapping with exact arguments")
   assert.equal(root.launch("install"), "none")
   assert.deepEqual(effects, [["action", "omarchy-lock-screen"], ["window", 'hl.dsp.focus({ window = "address:0xabc" })']])
   assert.deepEqual(picks, [], "an agent's launch counted as your pick")
+  assert.equal(root.launched, "", "Backspace in a panel an agent opened would return to the wheel")
   assert.ok(rebuilt.length, "a closed wheel searched a stale index")
 }
 console.log("ok: find lists runnable rows as JSON and launch runs one by key")

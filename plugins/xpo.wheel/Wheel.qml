@@ -579,9 +579,11 @@ Item {
   }
   function launch(key) {
     if (!root.opened) root.rebuildIndex()
-    var e = root.index.filter(root.runnable).find(function (r) { return root.rowKey(r) === key })
+    var e = root.index.find(function (r) { return root.runnable(r) && root.rowKey(r) === key })
     if (!e) return "none"
     root.act(e)
+    // The wheel did not open this panel, so Backspace in it must not return to the wheel.
+    root.launched = ""
     return "ok"
   }
 
