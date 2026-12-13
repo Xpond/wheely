@@ -686,7 +686,7 @@ function bindingAt(raw, combo) {
 // ASCII ones, U+2000-U+2BFF, U+2E00-U+303F, and what sits between.
 var NON_WORD = /[^a-z0-9\u00c0-\u1fff\u2c00-\u2dff\u3040-\uffff]+/g
 
-// A term that starts a word ranks above one found inside a word: `record` finds Screenrecording.
+// Words padded with spaces, so " " + term finds a term starting one.
 // Windows rank as direct hits unless a term only matched inside a word; squashed text keeps
 // "wifi" matching "Wi-Fi".
 function words(text) {
@@ -715,7 +715,7 @@ var SYNONYMS = {
   download: "install", software: "apps install", programs: "apps", application: "apps", applications: "apps",
   preferences: "setup", configuration: "setup config", command: "terminal cli", shell: "terminal",
   coding: "development editor code", programming: "development editor code", assistant: "ai",
-  voice: "dictation", speech: "dictation", game: "gaming", games: "gaming", play: "gaming",
+  voice: "dictation", speech: "dictation", game: "gaming", games: "gaming",
   today: "calendar clock", alarm: "reminder", timer: "reminder", grab: "capture screenshot",
   video: "screenrecord", recording: "screenrecord", copy: "clipboard", paste: "clipboard",
   documents: "files folder", undo: "restore snapshot", revert: "restore snapshot", help: "learn manual",
@@ -726,11 +726,11 @@ var SYNONYMS = {
 
 // How a row holds one query word: 1 starts one of its words, 2 sits inside one, 0 not at all.
 // A synonym counts only as a whole word: "up" for louder is not the start of Update.
-function holds(text, term, also) {
-  if (text.keywords.indexOf(" " + term) !== -1) return 1
-  for (var a = 0; a < also.length; a++) if (text.keywords.indexOf(" " + also[a] + " ") !== -1) return 1
-  if (text.ident && text.ident.indexOf(" " + term + " ") !== -1) return 1
-  return text.keywords.indexOf(term) !== -1 ? 2 : 0
+function holds(keywords, ident, term, also) {
+  if (keywords.indexOf(" " + term) !== -1) return 1
+  for (var a = 0; a < also.length; a++) if (keywords.indexOf(" " + also[a] + " ") !== -1) return 1
+  if (ident && ident.indexOf(" " + term + " ") !== -1) return 1
+  return keywords.indexOf(term) !== -1 ? 2 : 0
 }
 
 // Rows holding every word come first. A row holding only some still shows, below them, when the
@@ -760,10 +760,12 @@ function search(index, query, limit, uses) {
     var text = e._search || (e._search = {
       keywords: words(e.keywords + (e.keys ? " " + e.keys : "")), ident: e.ident ? words(e.ident) : ""
     })
-    var how = terms.map(function (t, n) { return holds(text, t, also[n]) })
-    if (how.every(function (h) { return !h })) continue
-    how.forEach(function (h, n) { if (h) df[n]++ })
-    held.push({ entry: e, text: text, how: how })
+    var how = [], any = false
+    for (var n = 0; n < terms.length; n++) {
+      how[n] = holds(text.keywords, text.ident, terms[n], also[n])
+      if (how[n]) { df[n]++; any = true }
+    }
+    if (any) held.push({ entry: e, text: text, how: how })
   }
   var weight = df.map(function (d) { return d ? Math.log(1 + index.length / d) : 0 })
   var total = weight.reduce(function (a, w) { return a + w }, 0)
@@ -781,7 +783,7 @@ function search(index, query, limit, uses) {
              : text.squashed.indexOf(squashed) === 0 ? 0
              : inside ? 4
              : startsWord(text.label, spaced) ? 1
-             : terms.some(function (t, n) { return holds({ keywords: text.label }, t, also[n]) === 1 }) ? 2 : 3
+             : terms.some(function (t, n) { return holds(text.label, "", t, also[n]) === 1 }) ? 2 : 3
     hits.push({ cover: cover, rank: rank, exact: text.squashed === squashed ? 0 : 1,
                 uses: -(uses[keyOf(e)] || 0), len: e.label.length, entry: e })
   }

@@ -8,8 +8,8 @@ const M = require("./qml.js").library("plugins/xpo.wheel/MenuIndex.js")
 
 const QUERIES = path.join(__dirname, "search-queries.json")
 const SHOWN = 8
-// 62.4% found when the queries were saved (17.8% with the search before them). Search is deterministic,
-// so a drop is real; the margin absorbs the drift new Omarchy rows bring to the word weights.
+// 62.3% found when the queries were saved. Search is deterministic, so a drop is real; the margin
+// absorbs the drift new Omarchy rows bring to the word weights.
 const FLOOR = 0.60
 
 const read = p => { try { return fs.readFileSync(p, "utf8") } catch { return "" } }

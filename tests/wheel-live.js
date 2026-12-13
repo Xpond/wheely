@@ -76,8 +76,8 @@ check(readers.length === 4 && strayed.length === 0, "theme and font readers answ
 
 // Every keybinding, read with the wheel's own command, is one search away: its description finds
 // a row that runs its command, whether a row of its own or one it joined.
-const bindCommand = JSON.parse(wheelQml.match(/id: bindList[^]*?command: (\[.*\])/)[1])
-const binds = M.bindRows(spawnSync(bindCommand[0], bindCommand.slice(1), { encoding: "utf8" }).stdout)
+const G = require("./search-gate.js")
+const menu = G.installed(omarchy), binds = menu.binds
 check(binds.length > 0, `keybindings load (${binds.length} runnable)`, "no records from omarchy-menu-keybindings")
 const fixed = [...M.panelRows([...M.panels(null), ...M.EXTRAS]), ...rows,
                ...M.settingRows(M.SHORTCUT, false, [], M.SKIPPED, 0, true, M.PAUSE_KEY)]
@@ -92,8 +92,6 @@ check(unfound.length === 0, `every keybinding is found by its description `
 // Every row, hidden by a condition now or not: each synonym still leads to a word one holds, and the
 // saved everyday queries still find their rows, so an upstream rename or a search change shows here.
 // scripts/search-audit.js adds queries for rows that have none.
-const G = require("./search-gate.js")
-const menu = G.installed(omarchy)
 const all = G.rowsFor(menu.items, menu.binds)
 const vocabulary = new Set(all.concat(M.manualRows(read(path.join(here, "manual.md"))))
   .flatMap(r => (r.label + " " + r.keywords + " " + (r.keys || "")).toLowerCase().split(/[^a-z0-9]+/)))

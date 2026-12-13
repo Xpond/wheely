@@ -322,20 +322,14 @@ label**, **recency** (windows only, by focus order) and **label length**. A wind
 match counts as rank 0, since its title is written by the program and a query lands
 mid-string.
 
-Measured with 3,052 queries a local model wrote for every row, which the synonyms came from,
-and 3,012 it wrote afterwards with a different prompt: the row shows among the 8 results for 64%
-of the later ones, against 10% before, and only 1.9% find nothing, against 87%. Each synonym and
-filler word is kept only if removing it loses queries across both.
-
 **Keeping up with Omarchy.** New menu rows are searchable the day they ship; what can go stale
 is the vocabulary. `tests/wheel-live.js` checks that every synonym still leads to a word the
-installed Omarchy uses, and that the queries saved in `tests/search-queries.json` (3,737, one
-line per menu, panel or setting id) still find their row in the top 8 at least 60% of the time,
-62.4% when saved; `scripts/test-channels.sh` runs both against rc and edge before an update
-lands. For the rows an update adds, `scripts/search-audit.js` (needs Ollama, about 10 s a
-dozen rows) asks a local model what people would type, prints each query that misses with what
-showed instead, and with `--save` adds the queries to the saved set and drops those of rows
-Omarchy removed. A miss is fixed with a synonym, or for one item's own words, upstream.
+installed Omarchy uses, and that the queries saved in `tests/search-queries.json` (one line
+per menu, panel or setting id) still find their row in the top 8 at least 60% of the time;
+`scripts/test-channels.sh` runs both against rc and edge before an update lands. For the rows
+an update adds, `scripts/search-audit.js` (needs Ollama, about 10 s a dozen rows) asks a local
+model what people would type, prints each query that misses with what showed instead, and with
+`--save` adds the queries to the saved set and drops those of rows Omarchy removed. A miss is fixed with a synonym, or for one item's own words, upstream.
 
 **File search** (`/`) has too many matches to sort: it buckets them by rank and name
 length as it scans, keeping the first 40 of each tie. A file opened before leads its
