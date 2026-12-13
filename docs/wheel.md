@@ -50,13 +50,35 @@ On a file, `Enter` opens it in [Files](files.md), `Ctrl+Y` copies its path and
 
 ### From a script or an agent
 
-The same search answers from a terminal, ranked the same way, without opening the wheel:
+Any agent can search and launch through the wheel, ranked as you would see it, without opening it.
+Agents that speak MCP get `find` and `launch` as tools from `wheely-mcp`:
 
 ```bash
-omarchy-shell shell call xpo.wheel find 'stay awake'
-# [{"label":"Stay Awake","trail":"Trigger › Toggle · Super Ctrl I","kind":"menu","key":"trigger.toggle.idle-lock-on"}]
-omarchy-shell shell call xpo.wheel launch 'trigger.toggle.idle-lock-on'   # ok, or none
+claude mcp add wheely -- wheely-mcp          # Claude Code
+codex mcp add wheely -- wheely-mcp           # Codex
 ```
+
+For Pi, add it to `~/.pi/agent/mcp.json` with `direct` exposure, or Pi keeps the tools from the
+model until a script looks for them:
+
+```json
+{ "mcpServers": { "wheely": { "command": "wheely-mcp", "exposure": "direct" } } }
+```
+
+Tools are what makes small models use it: Pi on Gemma 4 E4B searched the wheel for each of four
+desktop requests with them, and for one of the four with only the skill below.
+
+From a terminal, or an agent without MCP:
+
+```bash
+wheely find stay awake
+# [{"label":"Stay Awake","trail":"Trigger › Toggle · Super Ctrl I","kind":"menu","key":"trigger.toggle.idle-lock-on"}]
+wheely launch 'trigger.toggle.idle-lock-on'   # ok, or none
+```
+
+`wheely` calls `omarchy-shell shell call xpo.wheel find|launch`, joining its words into one query.
+The skill in `~/.config/omarchy/plugins/xpo.wheel/skills/wheely` teaches an agent both commands:
+`pi --skill` it, or link it into `~/.pi/agent/skills`.
 
 `find` lists up to 10 rows that can run, each with its `kind`: apps, windows (keyed by address,
 labelled by their title), menu entries, keybindings, themes and fonts. Submenus, settings, files

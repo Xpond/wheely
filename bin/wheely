@@ -1,0 +1,9 @@
+#!/bin/bash
+# Search and launch through the wheel from a script or an agent, as the wheel ranks it:
+#   wheely find <words...>    up to 10 runnable rows as JSON
+#   wheely launch <key>       runs one; answers ok, or none
+# The words are joined, so an unquoted multi-word search still is one query.
+case ${1:-} in
+  find|launch) cmd=$1; shift; exec omarchy-shell shell call xpo.wheel "$cmd" "$*" ;;
+  *) echo "usage: wheely find <words...> | wheely launch <key>" >&2; exit 2 ;;
+esac

@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""The wheel's find and launch as MCP tools, for any agent that speaks MCP (stdio, one JSON-RPC message a line).
+
+Agents use tools they are given far more reliably than commands a skill describes: with these, pi on a
+small local model searched the wheel for every desktop request, against one in four through `wheely`.
+"""
+import json
+import subprocess
+import sys
+
+
+def tool(name, description, param, about):
+    return {"name": name, "description": description, "inputSchema": {
+        "type": "object", "properties": {param: {"type": "string", "description": about}}, "required": [param]}}
+
+
+TOOLS = [
+    tool("find", "Search everything this Omarchy desktop can do: settings panels such as wifi or bluetooth, apps, open "
+         "windows, workspaces, toggles, menu actions and keyboard shortcuts. Returns up to 10 rows as JSON: label, "
+         "trail (where it lives), kind and key. A window's label is its title.", "text", "A few words, like a search box"),
+    tool("launch", "Run one row find returned, by its key; what it opens shows on the user's screen. Answers ok, or "
+         "none when no row has the key.", "key", "The key of a row find returned"),
+]
+ARGUMENT = {"find": "text", "launch": "key"}
+
+
+def answer(message):
+    method, params = message.get("method"), message.get("params") or {}
+    if method == "initialize":
+        return {"protocolVersion": params.get("protocolVersion", "2025-06-18"), "capabilities": {"tools": {}},
+                "serverInfo": {"name": "wheely", "version": "1"}}
+    if method == "ping":
+        return {}
+    if method == "tools/list":
+        return {"tools": TOOLS}
+    if method == "tools/call" and params.get("name") in ARGUMENT:
+        value = str((params.get("arguments") or {}).get(ARGUMENT[params["name"]], ""))
+        run = subprocess.run(["omarchy-shell", "shell", "call", "xpo.wheel", params["name"], value],
+                             capture_output=True, text=True)
+        text = (run.stdout or run.stderr).strip() or "the wheel did not answer: is the Omarchy shell running?"
+        return {"content": [{"type": "text", "text": text}], "isError": run.returncode != 0}
+    raise LookupError(f"unknown {'tool' if method == 'tools/call' else 'method'}: {params.get('name') or method}")
+
+
+for line in sys.stdin:
+    if not line.strip():
+        continue
+    message = json.loads(line)
+    if "id" not in message:                     # a notification wants no reply
+        continue
+    try:
+        reply = {"result": answer(message)}
+    except LookupError as error:
+        reply = {"error": {"code": -32601, "message": str(error)}}
+    print(json.dumps({"jsonrpc": "2.0", "id": message["id"], **reply}), flush=True)

@@ -336,7 +336,10 @@ fixed with a synonym, or for one item's own words, upstream.
 wheel is closed, filters to rows `act()` can run, and returns the top 10 of `MenuIndex.search`
 as JSON; `launch(key)` runs the row whose `keyOf` (or, for a window, address) matches through
 `act()`, which `run()` also queues. Neither calls `countUse`, so an agent cannot skew your
-ranking. `tests/wheel-actions.js` covers both.
+ranking. `tests/wheel-actions.js` covers both. `bin/wheely` wraps the two calls for a terminal,
+joining its words into one query, and `bin/wheely-mcp` serves them as MCP tools over stdio
+(`tests/wheely-mcp.py`): small models reach for a tool they are given, not for a command a skill
+describes.
 
 **File search** (`/`) has too many matches to sort: it buckets them by rank and name
 length as it scans, keeping the first 40 of each tie. A file opened before leads its
