@@ -56,9 +56,10 @@ omarchy-shell shell call xpo.wheel find 'stay awake'
 omarchy-shell shell call xpo.wheel launch 'trigger.toggle.idle-lock-on'   # ok, or none
 ```
 
-`find` lists up to 10 rows that can run: apps, windows (keyed by address, labelled by their title),
-menu entries, keybindings, themes and fonts, each with its `kind`. Submenus, settings, files and the manual are left out. A launch
-from here does not count as your pick, so it does not change your ranking.
+`find` lists up to 10 rows that can run, each with its `kind`: apps, windows (keyed by address,
+labelled by their title), menu entries, keybindings, themes and fonts. Submenus, settings, files
+and the manual are left out. A launch from here does not count as your pick, so it does not
+change your ranking.
 
 ## Pinning
 

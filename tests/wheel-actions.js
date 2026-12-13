@@ -65,7 +65,7 @@ console.log("ok: picks execute once after unmapping with exact arguments")
     { label: "notes.md - Editor", address: "0xabc", trail: "Workspace 2", keywords: "notes md editor", kind: 1 }
   ]
   const root = { opened: false, home: "/home/test", folders: [], index: rows,
-    kindNames: ["panel", "window", "app", "theme or font", "menu", "keybinding"], uses: {}, countUse: e => picks.push(e),
+    uses: {}, countUse: e => picks.push(e),
     rebuildIndex: () => rebuilt.push(1) }
   const scope = { root, MenuIndex: M,
     Util: { execDetached: command => effects.push(["action", command]) },
