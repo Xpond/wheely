@@ -76,8 +76,8 @@ check(readers.length === 4 && strayed.length === 0, "theme and font readers answ
 
 // Every keybinding, read with the wheel's own command, is one search away: its description finds
 // a row that runs its command, whether a row of its own or one it joined.
-const bindCommand = JSON.parse(wheelQml.match(/id: bindList[^]*?command: (\[.*\])/)[1])
-const binds = M.bindRows(spawnSync(bindCommand[0], bindCommand.slice(1), { encoding: "utf8" }).stdout)
+const G = require("./search-gate.js")
+const menu = G.installed(omarchy), binds = menu.binds
 check(binds.length > 0, `keybindings load (${binds.length} runnable)`, "no records from omarchy-menu-keybindings")
 const fixed = [...M.panelRows([...M.panels(null), ...M.EXTRAS]), ...rows,
                ...M.settingRows(M.SHORTCUT, false, [], M.SKIPPED, 0, true, M.PAUSE_KEY)]
@@ -88,6 +88,20 @@ const unfound = binds.filter(b => !M.search(counted, b.label, Infinity, {})
 const joined = fixed.filter((r, i) => counted[i] !== r).length
 check(unfound.length === 0, `every keybinding is found by its description `
       + `(${counted.length - fixed.length} own rows, ${joined} joined)`, unfound.map(b => b.label).join(", "))
+
+// Every row, hidden by a condition now or not: each synonym still leads to a word one holds, and the
+// saved everyday queries still find their rows, so an upstream rename or a search change shows here.
+// scripts/search-audit.js adds queries for rows that have none.
+const all = G.rowsFor(menu.items, menu.binds)
+const vocabulary = new Set(all.concat(M.manualRows(read(path.join(here, "manual.md"))))
+  .flatMap(r => (r.label + " " + r.keywords + " " + (r.keys || "")).toLowerCase().split(/[^a-z0-9]+/)))
+const lost = [...new Set(Object.values(M.SYNONYMS).flatMap(v => v.split(" ")))].filter(w => !vocabulary.has(w))
+check(lost.length === 0, "every synonym leads to a word some row holds", lost.join(", "))
+const gate = G.score(all, G.saved())
+check(gate.share >= G.FLOOR, `saved queries find their row in the top ${G.SHOWN}: `
+      + `${(100 * gate.share).toFixed(1)}% of ${gate.total}, floor ${100 * G.FLOOR}%`,
+      gate.misses.slice(0, 5).map(m => `"${m.query}" → ${m.id}`).join(", "))
+if (gate.gone.length) console.log(`note  saved queries for rows the menu no longer has: ${gate.gone.join(", ")}`)
 
 const keyless = counted.filter(r => !M.keyOf(r))
 check(keyless.length === 0, "every counted row has a use key", keyless.map(r => r.label).join(", "))

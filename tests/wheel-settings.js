@@ -19,8 +19,9 @@ const { M, wheelSource, binding, derive } = require("./wheel-source.js")
   for (const query of ["wheely settings", "wheel", "preferences"])
     assert.deepEqual(M.search(rows, query, 40, {}).map(r => r.setting).filter(s => s !== "history").sort(),
       ["backdrop", "depth", "folders", "forget", "panels", "pause", "ring", "shortcut", "skipped"], query)
-  assert.deepEqual(M.search(rows, "wheely settings", 40, {}).filter(r => r.setting === "history"), [],
-    "history passed for a setting")
+  // History matches only part of the query, so it may show, but below every setting.
+  const listed = M.search(rows, "wheely settings", 40, {}).map(r => r.setting), at = listed.indexOf("history")
+  assert.ok(at === -1 || listed.slice(at).every(s => !s || s === "history"), "history passed for a setting")
   for (const [setting, queries] of Object.entries({ shortcut: ["wheely shortcut", "shortcut", "keybind"],
        pause: ["wallpaper pause", "pause", "wheelie", "tidal"],
        ring: ["wheely ring", "ring", "slices", "pin"], backdrop: ["backdrop", "blur", "dim"], folders: ["searched folders"],

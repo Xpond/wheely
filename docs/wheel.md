@@ -26,7 +26,9 @@ which Omarchy's own Remove menu leaves out. Picking one removes it and keeps it 
 ## Search
 
 Start typing to search the Omarchy menu, apps, open windows, keybindings, themes,
-fonts, settings and the manual. Rows you pick often rise to the top. `logs` finds the
+fonts, settings and the manual. Rows you pick often rise to the top. Everyday words work
+too: `wifi` finds Network, `keep computer awake` Stay Awake, `super l` Lock, and rows matching
+most of what you typed show below the ones matching all of it. `logs` finds the
 last 24 hours of the system journal, all of it or only warnings and errors.
 A row with a keybinding shows its keys last; on the selected row, keys that do not fit scroll.
 

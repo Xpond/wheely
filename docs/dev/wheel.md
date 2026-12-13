@@ -302,12 +302,34 @@ though `Hyprland.activeToplevel` reads null meanwhile.
 
 When rows refresh, the selection follows its action to the new position and clears
 if the action is gone or changed, so a refresh cannot turn a selected Logout into
-Reboot. App and window text matches substrings; other rows need each term to start a
-word. Rows sort on **rank** (label prefix, label word, then anywhere), **uses**,
-**kind** (slice, window, app, theme/font, menu, keybinding), an **exact label**,
-**recency** (windows only, by focus order) and **label length**. A window whose words
+Reboot.
+
+**Matching.** A query word matches a row's label, menu path, search words (a menu entry's
+`aliases`, `searchTerms` and description) or keys, at the
+start of a word or inside one, so `record` finds Screenrecording, `night light` Nightlight and
+`super l` Lock. `SYNONYMS` adds the menu's name for an everyday word (`wifi` network, `louder`
+up, `uninstall` remove), matched only as a whole word, and `FILLER` words (`open`, `the`, `my`)
+are dropped unless the query is nothing else. A row holding every word comes first; one
+holding only some still shows below them if those words carry at least `PARTIAL` (0.3) of the
+query's weight, where a word weighs `log(1 + rows / rows holding it)`: `wifi` carries `wifi
+settings`, `settings` hardly does. A word no row holds is ignored, so `prevent sleep` is a
+search for `sleep`.
+
+Rows sort on **cover** (that weight), **rank** (label prefix, label phrase, a word in the
+label, a word elsewhere, then only inside a word, so `lock` lists Lock and Stay Awake before
+Clock), **uses**, **kind** (slice, window, app, theme/font, menu, keybinding), an **exact
+label**, **recency** (windows only, by focus order) and **label length**. A window whose words
 match counts as rank 0, since its title is written by the program and a query lands
-mid-string; a term found only inside a word ranks it like any other row.
+mid-string.
+
+**Keeping up with Omarchy.** New menu rows are searchable the day they ship; what can go stale
+is the vocabulary. `tests/wheel-live.js` checks that every synonym still leads to a word the
+installed Omarchy uses, and that the queries saved in `tests/search-queries.json` (one line
+per menu, panel or setting id) still find their row in the top 8 at least 60% of the time;
+`scripts/test-channels.sh` runs both against rc and edge before an update lands. For the rows
+an update adds, `scripts/search-audit.js` (needs Ollama, about 10 s a dozen rows) asks a local
+model what people would type, prints each query that misses with what showed instead, and with
+`--save` adds the queries to the saved set and drops those of rows Omarchy removed. A miss is fixed with a synonym, or for one item's own words, upstream.
 
 **File search** (`/`) has too many matches to sort: it buckets them by rank and name
 length as it scans, keeping the first 40 of each tie. A file opened before leads its
