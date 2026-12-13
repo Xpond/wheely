@@ -19,6 +19,7 @@ with tempfile.TemporaryDirectory(prefix="omarchy-install-") as temporary:
     assert result.returncode == 0, result.stderr
     designs = asset_dir / "lock"
     assert designs.resolve() == fixture.repo / "lock"
+    assert (asset_dir / "background").resolve() == fixture.repo / "background"
     assert (asset_dir / "lock-session/shell.qml").resolve() == fixture.repo / "lock-session/shell.qml"
     assert (asset_dir / "lock-session/Bridge.qml").resolve() == fixture.repo / "lock-session/Bridge.qml"
     assert (asset_dir / "lock-session/Commons").readlink() == fixture.shell / "Commons"

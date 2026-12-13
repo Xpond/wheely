@@ -11,12 +11,13 @@ function onKey(wheel, event) {
     else if (event.key === Qt.Key_Escape || back || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) wheel.editing = ""
     event.accepted = true; return
   }
-  // Forgetting picks asks again: Enter forgets them, Esc or Backspace keeps them. The Enter that
-  // asked, still held, does not answer.
-  if (wheel.editing === "forget") {
+  // Forgetting picks and downloading depth ask again: Enter answers yes, Esc or Backspace no. The
+  // Enter that asked, still held, does not answer.
+  if (wheel.editing === "forget" || wheel.editing === "depth") {
     if (event.isAutoRepeat) { event.accepted = true; return }
     var enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter
-    if (enter) wheel.forgetPicks()
+    if (enter && wheel.editing === "forget") wheel.forgetPicks()
+    if (enter && wheel.editing === "depth") wheel.downloadDepth()
     if (enter || event.key === Qt.Key_Escape || back) wheel.editing = ""
     event.accepted = true; return
   }

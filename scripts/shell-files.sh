@@ -4,9 +4,9 @@ PACKAGE_LOCAL=/var/lib/pacman/local
 PACKAGE_CACHE=/var/cache/pacman/pkg
 # Edge installs omarchy-dev in omarchy's place; the two conflict, so one is present.
 PACKAGE_DB=$(ls -d "$PACKAGE_LOCAL"/omarchy{,-dev}-[0-9]* 2>/dev/null | tail -n 1) || true
-FILES=(Ui/KeyboardPanel.qml Ui/PanelKeyCatcher.qml plugins/bar/Bar.qml
-       plugins/clipboard/Clipboard.qml plugins/lock/LockView.qml plugins/lock/Service.qml
-       services/PluginShellApi.qml shell.qml)
+FILES=(Ui/KeyboardPanel.qml Ui/PanelKeyCatcher.qml plugins/background/Background.qml
+       plugins/bar/Bar.qml plugins/clipboard/Clipboard.qml plugins/lock/LockView.qml
+       plugins/lock/Service.qml services/PluginShellApi.qml shell.qml)
 
 # Each shell file's checksum, read once: the checks below ask about the same few files again and again.
 declare -A SUMS=()

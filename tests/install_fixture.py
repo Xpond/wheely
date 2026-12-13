@@ -24,6 +24,7 @@ class Installer:
         shutil.copytree(source / "patches/orig", self.shell)
         shutil.copytree(source / "bin", self.repo / "bin")
         (self.repo / "lock").mkdir()
+        (self.repo / "background").mkdir()
         shutil.copytree(source / "lock-session", self.repo / "lock-session")
         for plugin in (source / "plugins").iterdir():
             (self.repo / "plugins" / plugin.name).mkdir(parents=True)
