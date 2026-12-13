@@ -102,7 +102,7 @@ Item {
   function copy(text) { root.copied.push(text) }
   function dropScan() {}
   QtObject { id: spin; function stop() {} }
-''' + "\n".join(block(wheel, pattern) for pattern in [r"  function run\(", r"  function close\(",
+''' + "\n".join(block(wheel, pattern) for pattern in [r"  function run\(", r"  function act\(", r"  function close\(",
                                                       r"  Timer \{\n    id: unmap", r"  function dismiss\(",
                                                       r"  onOpenedChanged: \{"]) + '''
   Timer { interval: 1; running: true; onTriggered: {

@@ -48,6 +48,44 @@ On a file, `Enter` opens it in [Files](files.md), `Ctrl+Y` copies its path and
 |---|---|
 | ![The calculator, Tidal theme](images/tidal/03-calc.avif) | ![The calculator, Wheelie theme](images/wheelie/03-calc.avif) |
 
+### From a script or an agent
+
+Any agent can search and launch through the wheel, ranked as you would see it, without opening it.
+Agents that speak MCP get `find` and `launch` as tools from `wheely-mcp`:
+
+```bash
+claude mcp add wheely -- wheely-mcp          # Claude Code
+codex mcp add wheely -- wheely-mcp           # Codex
+```
+
+For Pi, add it to `~/.pi/agent/mcp.json` with `direct` exposure, or Pi keeps the tools from the
+model until a script looks for them:
+
+```json
+{ "mcpServers": { "wheely": { "command": "wheely-mcp", "exposure": "direct" } } }
+```
+
+Tools are what makes small models use it: Pi on Gemma 4 E4B searched the wheel for each of four
+desktop requests with them, and for one of the four with only the skill below.
+
+From a terminal, or an agent without MCP:
+
+```bash
+wheely find stay awake
+# [{"label":"Stay Awake","trail":"Trigger › Toggle · Super Ctrl I","kind":"menu","key":"trigger.toggle.idle-lock-on"}]
+wheely launch 'trigger.toggle.idle-lock-on'   # ok, or none
+```
+
+`wheely` calls `omarchy-shell shell call xpo.wheel find|launch`, joining its words into one query.
+The `wheely` skill teaches an agent both commands. The installer links it beside Omarchy's own
+skills into each agent's skills folder that exists (`~/.claude/skills`, `~/.agents/skills`,
+`~/.codex/skills`, `~/.pi/agent/skills` and the rest), and `revert.sh` removes the links.
+
+`find` lists up to 10 rows that can run, each with its `kind`: apps, windows (keyed by address,
+labelled by their title), menu entries, keybindings, themes and fonts. Submenus, settings, files
+and the manual are left out. A launch from here does not count as your pick, so it does not
+change your ranking.
+
 ## Pinning
 
 `Ctrl+T` turns the search into a normal window that stays open beside your others:

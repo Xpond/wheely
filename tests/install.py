@@ -15,8 +15,14 @@ with tempfile.TemporaryDirectory(prefix="omarchy-install-") as temporary:
     conf = fixture.user / ".config/omarchy/shell.json"
     hook = fixture.user / ".config/omarchy/hooks/post-update.d/wheely"
     asset_dir = fixture.user / ".local/share/wheely"
+    skills, own = fixture.user / ".claude/skills", fixture.user / ".agents/skills/wheely"
+    skills.mkdir(parents=True)
+    own.mkdir(parents=True)
     result = fixture.run()
     assert result.returncode == 0, result.stderr
+    assert (skills / "wheely").resolve() == fixture.repo / "plugins/xpo.wheel/skills/wheely"
+    assert not (fixture.user / ".codex").exists(), "a skills folder was made for an agent never used"
+    assert own.is_dir() and not own.is_symlink() and not any(own.iterdir()), "the user's own wheely skill was replaced"
     designs = asset_dir / "lock"
     assert designs.resolve() == fixture.repo / "lock"
     assert (asset_dir / "background").resolve() == fixture.repo / "background"
@@ -30,7 +36,7 @@ with tempfile.TemporaryDirectory(prefix="omarchy-install-") as temporary:
     assert "plugins: xpo.files xpo.wheel" in result.stdout
     assert hook.exists()
     assert (fixture.user / ".config/omarchy/plugins/xpo.files").resolve() == fixture.repo / "plugins/xpo.files"
-    print("ok: fresh install from a path containing spaces, quotes, and shell syntax")
+    print("ok: fresh install, skill links included, from a path containing spaces, quotes, and shell syntax")
 
     config = {"plugins": expected + [{"id": "other", "enabled": False}], "idle": {"lock": 30}}
     conf.write_text(json.dumps(config))
@@ -94,8 +100,9 @@ with tempfile.TemporaryDirectory(prefix="omarchy-install-") as temporary:
     # Restored from a private temporary copy, a shell file is still readable by everyone.
     assert all((fixture.shell / f).stat().st_mode & 0o777 == 0o644 for f in fixture.files)
     assert not asset_dir.exists()
+    assert not (skills / "wheely").is_symlink() and own.is_dir()
     assert fixture.run("revert.sh").returncode == 0
-    print("ok: revert removes the hook and plugins, restores QML, and preserves other settings")
+    print("ok: revert removes the hook, plugins and skill links, restores QML, and preserves other settings")
 
     # The state revert broke on: patches an older installer left without records, two of
     # them an older committed version of the patch.
