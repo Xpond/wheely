@@ -436,20 +436,16 @@ function menuRows(items, cond) {
   return out
 }
 
-// What runs in each terminal window, by window address: a terminal titled just "nvim" still finds
-// as "groceries" while it edits groceries.md. The scan prints `<pid> <address>` for each window,
-// a line `--`, then `ps -e -o pid=,ppid=,args=`; a terminal's programs count, run directly or by
-// its shell, without their flags.
+// What runs in each terminal, by the terminal's pid: a terminal titled just "nvim" still finds
+// as "groceries" while it edits groceries.md. From `ps -e -o pid=,ppid=,args=`, a terminal's
+// programs count, run directly or by its shell, without their flags.
 var TERMINALS = /^(kitty|alacritty|ghostty|foot|wezterm-gui|konsole|xterm)$/
 var SHELLS = /^-?(bash|zsh|fish|sh|dash|nu)$/
-function terminalCommands(scan) {
-  var rows = lines(scan), windows = {}, parent = {}, args = {}, ps = false
+function terminalCommands(ps) {
+  var rows = lines(ps), parent = {}, args = {}
   for (var i = 0; i < rows.length; i++) {
-    if (rows[i] === "--") { ps = true; continue }
-    var m = rows[i].match(ps ? /^(\d+)\s+(\d+)\s+(.+)$/ : /^(\d+)\s+(0x\w+)$/)
-    if (!m) continue
-    if (!ps) { windows[m[1]] = m[2]; continue }
-    parent[m[1]] = m[2]; args[m[1]] = m[3].split(/\s+/)
+    var m = rows[i].match(/^(\d+)\s+(\d+)\s+(.+)$/)
+    if (m) { parent[m[1]] = m[2]; args[m[1]] = m[3].split(/\s+/) }
   }
   var name = function (pid) { return args[pid] ? args[pid][0].replace(/.*\//, "") : "" }
   var out = {}
@@ -457,9 +453,9 @@ function terminalCommands(scan) {
     var up = parent[pid]
     if (SHELLS.test(name(pid)) || name(pid) === "kitten") continue
     if (SHELLS.test(name(up))) up = parent[up]
-    if (!windows[up] || !TERMINALS.test(name(up))) continue
+    if (!TERMINALS.test(name(up))) continue
     var words = args[pid].filter(function (a) { return a.charAt(0) !== "-" }).join(" ")
-    out[windows[up]] = ((out[windows[up]] ? out[windows[up]] + " " : "") + words).slice(0, 200)
+    out[up] = ((out[up] ? out[up] + " " : "") + words).slice(0, 200)
   }
   return out
 }
@@ -495,8 +491,8 @@ function liveRows(sources) {
     var title = String(t.title || appId)
     if (!title) continue
     var where = t.workspace ? "Workspace " + t.workspace.name.replace(/^special:/, "") : "Window"
-    // The command a terminal runs is named in its trail, so "nvim" can be told from "nvim".
-    var command = (sources.commands || {})["0x" + t.address] || ""
+    // A terminal's command shows in its trail, telling two windows titled "nvim" apart.
+    var command = (sources.commands || {})[ipc.pid] || ""
     if (title.toLowerCase().indexOf(command.toLowerCase()) !== -1) command = ""   // the title says it already
     out.push({
       icon: "󰖯", appIcon: iconByAppId[appId.toLowerCase()] || "", label: title,

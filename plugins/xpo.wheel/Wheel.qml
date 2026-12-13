@@ -830,7 +830,7 @@ Item {
   Process {
     id: commandScan
     running: true
-    command: ["sh", "-c", "hyprctl clients -j | jq -r '.[] | [.pid, .address] | @tsv'; echo --; ps -e -o pid=,ppid=,args="]
+    command: ["ps", "-e", "-o", "pid=,ppid=,args="]
     stdout: StdioCollector { onStreamFinished: root.terminalCommands = MenuIndex.terminalCommands(text) }
   }
   Timer { id: commandRescan; interval: 300; onTriggered: commandScan.running = true }
