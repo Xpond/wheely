@@ -97,6 +97,16 @@ const vocabulary = new Set(every.flatMap(r => (r.label + " " + r.keywords + " " 
 const lost = [...new Set(Object.values(M.SYNONYMS).flatMap(v => v.split(" ")))].filter(w => !vocabulary.has(w))
 check(lost.length === 0, "every synonym leads to a word some row holds", lost.join(", "))
 
+// Saved everyday queries still find their rows: a rename upstream, or a search change, that loses
+// them shows here. scripts/search-audit adds queries for rows that have none.
+const G = require("./search-gate.js")
+const menu = G.installed(omarchy)
+const gate = G.score(G.rowsFor(menu.items, menu.binds), G.saved())
+check(gate.share >= G.FLOOR, `saved queries find their row in the top ${G.SHOWN}: `
+      + `${(100 * gate.share).toFixed(1)}% of ${gate.total}, floor ${100 * G.FLOOR}%`,
+      gate.misses.slice(0, 5).map(m => `"${m.query}" → ${m.id}`).join(", "))
+if (gate.gone.length) console.log(`note  saved queries for rows the menu no longer has: ${gate.gone.join(", ")}`)
+
 const keyless = counted.filter(r => !M.keyOf(r))
 check(keyless.length === 0, "every counted row has a use key", keyless.map(r => r.label).join(", "))
 

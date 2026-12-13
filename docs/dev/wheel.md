@@ -323,8 +323,17 @@ mid-string.
 
 Measured with 3,052 queries a local model wrote for every row, then 3,012 held out with a
 different prompt: the row shows among the 8 results for 63% of the held-out queries, against
-10% before, and only 1.7% find nothing, against 87%. `tests/wheel-live.js` checks that every
-synonym still leads to a word the installed Omarchy uses.
+10% before, and only 1.7% find nothing, against 87%.
+
+**Keeping up with Omarchy.** New menu rows are searchable the day they ship; what can go stale
+is the vocabulary. `tests/wheel-live.js` checks that every synonym still leads to a word the
+installed Omarchy uses, and that the queries saved in `tests/search-queries.json` (3,737, one
+line per menu, panel or setting id) still find their row in the top 8 at least 60% of the time,
+62.1% when saved; `scripts/test-channels.sh` runs both against rc and edge before an update
+lands. For the rows an update adds, `scripts/search-audit.js` (needs Ollama, about 10 s a
+dozen rows) asks a local model what people would type, prints each query that misses with what
+showed instead, and with `--save` adds the queries to the saved set and drops those of rows
+Omarchy removed. A miss is fixed with a synonym, or for one item's own words, upstream.
 
 **File search** (`/`) has too many matches to sort: it buckets them by rank and name
 length as it scans, keeping the first 40 of each tie. A file opened before leads its
