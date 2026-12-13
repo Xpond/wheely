@@ -89,6 +89,14 @@ const joined = fixed.filter((r, i) => counted[i] !== r).length
 check(unfound.length === 0, `every keybinding is found by its description `
       + `(${counted.length - fixed.length} own rows, ${joined} joined)`, unfound.map(b => b.label).join(", "))
 
+// A synonym leads to a word Omarchy uses: one it renames would find nothing. Rows a condition hides
+// now, like Stay Awake while it is on, count, as does the manual.
+const every = counted.concat(M.menuRows(items, M.NO_CONDITIONS), M.manualRows(read(path.join(here, "manual.md"))))
+const vocabulary = new Set(every.flatMap(r => (r.label + " " + r.keywords + " " + (r.keys || ""))
+  .toLowerCase().split(/[^a-z0-9]+/)))
+const lost = [...new Set(Object.values(M.SYNONYMS).flatMap(v => v.split(" ")))].filter(w => !vocabulary.has(w))
+check(lost.length === 0, "every synonym leads to a word some row holds", lost.join(", "))
+
 const keyless = counted.filter(r => !M.keyOf(r))
 check(keyless.length === 0, "every counted row has a use key", keyless.map(r => r.label).join(", "))
 

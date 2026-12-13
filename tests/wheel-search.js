@@ -28,7 +28,7 @@ assert.deepEqual(M.search(M.menuRows({ arch: { label: "Arch", action: "a" } }, M
   focusOrder: [] })), "ar", 40, {}).map(r => r.label), ["Arch", "~/x/omarchy-custom"])
 
 // Window rows name their live workspace, so "workspace" lists every window, most recent first,
-// above the bindings that mention one, and "workspace 2" only the windows on 2.
+// above the bindings that mention one, and "workspace 2" the windows on 2 before the others.
 const spread = M.liveRows({ apps: [], focusOrder: ["1", "2", "3"], windows: [
   { title: "Server", address: "1", wayland: { appId: "kitty" }, workspace: { name: "2" } },
   { title: "Docs", address: "2", wayland: { appId: "brave-browser" }, workspace: { name: "1" } },
@@ -38,31 +38,77 @@ assert.deepEqual(spread.filter(r => r.address).map(r => r.trail),
   ["Workspace 2 · kitty", "Workspace 1 · brave-browser", "Workspace scratchpad · kitty"])
 assert.deepEqual(M.search(spread, "workspace", 40, {}).map(r => r.label),
   ["Server", "Docs", "Notes", "Switch to workspace 2"])
-assert.deepEqual(M.search(spread, "workspace 2", 40, {}).map(r => r.label), ["Server", "Switch to workspace 2"])
+assert.deepEqual(M.search(spread, "workspace 2", 40, {}).map(r => r.label), ["Server", "Switch to workspace 2", "Docs", "Notes"])
+
+// A term found inside a word still finds a menu row, below rows it starts a word in.
+const inside = M.menuRows({
+  "trigger.capture.screenrecord": { label: "Screenrecording", action: "rec" },
+  "trigger.toggle.nightlight-on": { label: "Nightlight On", action: "night" },
+  "trigger.record": { label: "Record Audio", action: "audio" }
+}, M.NO_CONDITIONS)
+assert.deepEqual(M.search(inside, "record", 40, {}).map(r => r.label), ["Record Audio", "Screenrecording"])
+assert.deepEqual(M.search(inside, "night light", 40, {}).map(r => r.label), ["Nightlight On"])
+assert.deepEqual(M.search(M.menuRows({ "system.lock": { label: "Lock", action: "l" },
+  "clock": { label: "Calendar", aliases: ["clock"], action: "c" }, "idle": { label: "Stay Awake", aliases: ["idle lock"], action: "i" }
+}, M.NO_CONDITIONS), "lock", 40, {}).map(r => r.label), ["Lock", "Stay Awake", "Calendar"])
+
+// Everyday words: a synonym finds the menu's name for it, filler is ignored, a row holding most of
+// the words still shows, keys are words, and a synonym is a whole word ("up" is not Update's).
+const everydayMenu = {
+  install: { label: "Install" }, "install.ai": { label: "AI", action: "ai" },
+  update: { label: "Update", action: "u" }, "system.lock": { label: "Lock", action: "omarchy-lock-screen" }
+}
+const everyday = M.withBindings(M.panelRows(M.PANELS).concat(M.menuRows(everydayMenu, M.NO_CONDITIONS)),
+  M.bindRows("SUPER CTRL + L → Lock screen\texec\tomarchy-lock-screen\n" +
+  "XF86AudioRaiseVolume → Volume up\texec\tvol +5\n"), everydayMenu)
+const first = q => (M.search(everyday, q, 40, {})[0] || {}).label
+assert.equal(first("wifi"), "Network")
+assert.equal(first("open the wifi settings"), "Network")
+assert.equal(first("install software"), "Install")
+assert.equal(first("super l"), "Lock")
+assert.equal(first("louder"), "Volume up")
+assert.ok(!M.search(everyday, "louder", 40, {}).some(r => r.label === "Update"), "louder found Update")
+assert.deepEqual(M.search(everyday, "the pizza", 40, {}), [], "filler alone found rows")
 
 // An independent scorer keeps stable ties in input order and returns original rows.
 function reference(rows, query, limit, uses) {
   const sep = /[^\p{L}\p{M}\p{N}]+/gu
   const q = query.trim().toLowerCase()
-  const terms = q.split(sep).filter(Boolean)
   const squashed = q.replace(sep, "")
   if (!squashed) return []
+  const typed = q.split(sep).filter(Boolean)
+  const meant = typed.filter(t => !(t in M.FILLER))
+  const terms = meant.length ? meant : typed
+  const also = terms.map(t => Object.hasOwn(M.SYNONYMS, t) ? M.SYNONYMS[t].split(" ") : [])
   const spaced = q.replace(sep, " ").trim()
   const tokens = text => {
     const low = String(text || "").toLowerCase()
     return low.split(sep).filter(Boolean).concat(low.replace(sep, ""))
   }
-  return rows.map((entry, i) => {
+  // 1: starts a word, or is a synonym's whole word or the ident's; 2: inside a word; 0: absent.
+  const holds = (words, ident, t, n) => words.some(w => w.startsWith(t)) || also[n].some(a => words.includes(a))
+    || ident.includes(t) ? 1 : words.some(w => w.includes(t)) ? 2 : 0
+  const held = rows.map((entry, i) => {
+    const words = tokens(entry.keywords + (entry.keys ? " " + entry.keys : "")), ident = tokens(entry.ident)
+    const how = terms.map((t, n) => holds(words, ident, t, n))
+    return how.some(Boolean) ? { entry, i, how } : null
+  }).filter(Boolean)
+  const weight = terms.map((t, n) => {
+    const df = held.filter(h => h.how[n]).length
+    return df ? Math.log(1 + rows.length / df) : 0
+  })
+  const total = weight.reduce((a, w) => a + w, 0)
+  return held.map(({ entry, i, how }) => {
+    const cover = how.reduce((a, h, n) => h ? a + weight[n] : a, 0) / total
+    if (cover < M.PARTIAL) return null
     const label = entry.label.toLowerCase().replace(sep, "")
-    const words = tokens(entry.keywords), ident = tokens(entry.ident)
-    const partial = entry.kind === M.KIND.app || entry.kind === M.KIND.window
-    if (!terms.every(t => words.some(w => partial ? w.includes(t) : w.startsWith(t)) || ident.includes(t))) return null
-    const labelWords = " " + entry.label.toLowerCase().replace(sep, " ").trim()
-      + " " + label + " "
-    const inside = terms.some(t => !words.some(w => w.startsWith(t)))
+    const labelTokens = tokens(entry.label)
+    const labelWords = " " + entry.label.toLowerCase().replace(sep, " ").trim() + " " + label + " "
+    const inside = how.includes(2)
     const rank = entry.kind === M.KIND.window && !inside || label.startsWith(squashed) ? 0
-      : labelWords.includes(" " + spaced) ? 1 : 2
-    return { entry, order: [rank, -(uses[M.keyOf(entry)] || 0), entry.kind, label === squashed ? 0 : 1,
+      : inside ? 4 : labelWords.includes(" " + spaced) ? 1
+      : terms.some((t, n) => holds(labelTokens, [], t, n) === 1) ? 2 : 3
+    return { entry, order: [-cover, rank, -(uses[M.keyOf(entry)] || 0), entry.kind, label === squashed ? 0 : 1,
       entry.recency || 0, entry.label.length, i] }
   }).filter(Boolean).sort((a, b) => {
     for (let i = 0; i < a.order.length; i++) if (a.order[i] !== b.order[i]) return a.order[i] - b.order[i]

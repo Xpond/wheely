@@ -302,12 +302,29 @@ though `Hyprland.activeToplevel` reads null meanwhile.
 
 When rows refresh, the selection follows its action to the new position and clears
 if the action is gone or changed, so a refresh cannot turn a selected Logout into
-Reboot. App and window text matches substrings; other rows need each term to start a
-word. Rows sort on **rank** (label prefix, label word, then anywhere), **uses**,
-**kind** (slice, window, app, theme/font, menu, keybinding), an **exact label**,
-**recency** (windows only, by focus order) and **label length**. A window whose words
+Reboot.
+
+**Matching.** A query word matches a row's label, menu path, search words or keys, at the
+start of a word or inside one, so `record` finds Screenrecording, `night light` Nightlight and
+`super l` Lock. `SYNONYMS` adds the menu's name for an everyday word (`wifi` network, `louder`
+up, `uninstall` remove), matched only as a whole word, and `FILLER` words (`open`, `the`, `my`)
+are dropped unless the query is nothing else. A row holding every word comes first; one
+holding only some still shows below them if those words carry at least `PARTIAL` (0.3) of the
+query's weight, where a word weighs `log(1 + rows / rows holding it)`: `wifi` carries `wifi
+settings`, `settings` hardly does. A word no row holds is ignored, so `prevent sleep` is a
+search for `sleep`.
+
+Rows sort on **cover** (that weight), **rank** (label prefix, label phrase, a word in the
+label, a word elsewhere, then only inside a word, so `lock` lists Lock and Stay Awake before
+Clock), **uses**, **kind** (slice, window, app, theme/font, menu, keybinding), an **exact
+label**, **recency** (windows only, by focus order) and **label length**. A window whose words
 match counts as rank 0, since its title is written by the program and a query lands
-mid-string; a term found only inside a word ranks it like any other row.
+mid-string.
+
+Measured with 3,052 queries a local model wrote for every row, then 3,012 held out with a
+different prompt: the row shows among the 8 results for 63% of the held-out queries, against
+10% before, and only 1.7% find nothing, against 87%. `tests/wheel-live.js` checks that every
+synonym still leads to a word the installed Omarchy uses.
 
 **File search** (`/`) has too many matches to sort: it buckets them by rank and name
 length as it scans, keeping the first 40 of each tie. A file opened before leads its

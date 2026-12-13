@@ -686,7 +686,7 @@ function bindingAt(raw, combo) {
 // ASCII ones, U+2000-U+2BFF, U+2E00-U+303F, and what sits between.
 var NON_WORD = /[^a-z0-9\u00c0-\u1fff\u2c00-\u2dff\u3040-\uffff]+/g
 
-// Menu terms start words; app and window text also accepts substrings.
+// A term that starts a word ranks above one found inside a word: `record` finds Screenrecording.
 // Windows rank as direct hits unless a term only matched inside a word; squashed text keeps
 // "wifi" matching "Wi-Fi".
 function words(text) {
@@ -703,41 +703,102 @@ function squash(text) {
   return String(text || "").toLowerCase().replace(NON_WORD, "")
 }
 
+// Everyday words for what the menu names otherwise. A query word also finds the start of these.
+var SYNONYMS = {
+  wifi: "network", wireless: "network", internet: "network browser", connection: "network", online: "network",
+  sleep: "suspend awake idle", caffeine: "awake", awake: "idle", nosleep: "awake",
+  sound: "audio volume", sounds: "audio volume", speaker: "audio", speakers: "audio", headphones: "audio bluetooth",
+  mute: "silence volume", louder: "up", quieter: "down", increase: "up", raise: "up", decrease: "down",
+  lower: "down", reduce: "down", dim: "brightness down", brighter: "brightness up", darker: "brightness down",
+  alert: "notifications", alerts: "notifications", notify: "notifications", dnd: "silence",
+  color: "theme", colors: "theme", colour: "theme", colours: "theme", look: "appearance theme",
+  style: "appearance theme", visual: "appearance", wallpaper: "background", wallpapers: "background",
+  computer: "system", pc: "system", machine: "system", restart: "reboot", poweroff: "shutdown",
+  signout: "logout", upgrade: "update", upgrades: "update", uninstall: "remove", delete: "remove",
+  add: "install", get: "install", download: "install", software: "apps install", program: "apps",
+  programs: "apps", application: "apps", applications: "apps", launcher: "apps",
+  preferences: "setup", configuration: "setup config", configure: "setup",
+  console: "terminal", command: "terminal cli", cmd: "terminal", shell: "terminal",
+  coding: "development editor code", programming: "development editor code", developer: "development",
+  ide: "editor", assistant: "ai", llm: "ai", chatbot: "ai", chat: "ai", voice: "dictation",
+  speech: "dictation", game: "gaming", games: "gaming", play: "gaming", date: "calendar clock",
+  today: "calendar clock", time: "clock", alarm: "reminder", timer: "reminder", remind: "reminder",
+  grab: "capture screenshot", snap: "screenshot", snip: "screenshot", screengrab: "screenshot",
+  video: "screenrecord", recording: "screenrecord", copy: "clipboard", paste: "clipboard",
+  documents: "files folder", explorer: "files", folders: "folder", undo: "restore snapshot",
+  revert: "restore snapshot", rollback: "snapshot", backup: "snapshot", help: "learn manual",
+  tutorial: "learn", guide: "learn manual", docs: "learn manual", manual: "learn",
+  shortcuts: "keybindings", hotkeys: "keybindings", shortcut: "keybindings", hotkey: "keybindings",
+  info: "about", information: "about", version: "about", specs: "about", printer: "print",
+  quit: "close", kill: "close", maximize: "full", transparency: "transparent", opacity: "transparent",
+  taskbar: "bar", statusbar: "bar", topbar: "bar", one: "1", two: "2", three: "3", four: "4",
+  five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10"
+}
+
+// How a row holds one query word: 1 starts one of its words, 2 sits inside one, 0 not at all.
+// A synonym counts only as a whole word: "up" for louder is not the start of Update.
+function holds(text, term, also) {
+  if (text.keywords.indexOf(" " + term) !== -1) return 1
+  for (var a = 0; a < also.length; a++) if (text.keywords.indexOf(" " + also[a] + " ") !== -1) return 1
+  if (text.ident && text.ident.indexOf(" " + term + " ") !== -1) return 1
+  return text.keywords.indexOf(term) !== -1 ? 2 : 0
+}
+
+// Rows holding every word come first. A row holding only some still shows, below them, when the
+// words it holds are most of the query; a word weighs more the fewer rows hold it, so "wifi" carries
+// "open the wifi settings" and "the" does not. A word no row holds is ignored.
+var PARTIAL = 0.3
+
+// Words that say nothing about which row is meant, dropped unless the query is only these.
+var FILLER = { the: 1, a: 1, an: 1, my: 1, me: 1, to: 1, of: 1, for: 1, in: 1, and: 1, i: 1, want: 1,
+               please: 1, how: 1, do: 1, is: 1, it: 1, this: 1, open: 1, turn: 1, make: 1, can: 1 }
+
 function search(index, query, limit, uses) {
   var q = String(query || "").trim().toLowerCase()
   var squashed = squash(q)
   // A query of symbols alone has no term to match.
   if (!squashed) return []
   var terms = q.split(NON_WORD).filter(Boolean)
-  // Padded once per query, not once per row: a term starts a word, or is a whole one.
-  var starts = terms.map(function (t) { return " " + t }), whole = terms.map(function (t) { return " " + t + " " })
+  var meant = terms.filter(function (t) { return !FILLER.hasOwnProperty(t) })
+  if (meant.length) terms = meant
+  var also = terms.map(function (t) { return SYNONYMS.hasOwnProperty(t) ? SYNONYMS[t].split(" ") : [] })
   var spaced = q.replace(NON_WORD, " ").trim()
-  var hits = []
+  var held = [], df = terms.map(function () { return 0 })
   for (var i = 0; i < index.length; i++) {
     var e = index[i]
     // Rows are replaced when their sources refresh; normalize once on first search.
     var text = e._search || (e._search = {
-      keywords: words(e.keywords), ident: e.ident ? words(e.ident) : ""
+      keywords: words(e.keywords + (e.keys ? " " + e.keys : "")), ident: e.ident ? words(e.ident) : ""
     })
-    var partial = e.kind === KIND.app || e.kind === KIND.window
-    var matched = true, inside = false
-    for (var t = 0; t < terms.length; t++) {
-      if (text.keywords.indexOf(starts[t]) !== -1) continue
-      if (partial && text.keywords.indexOf(terms[t]) !== -1) { inside = true; continue }
-      if (text.ident && text.ident.indexOf(whole[t]) !== -1) continue
-      matched = false; break
-    }
-    if (!matched) continue
-    if (text.squashed === undefined) text.squashed = squash(e.label)
+    var how = terms.map(function (t, n) { return holds(text, t, also[n]) })
+    if (how.every(function (h) { return !h })) continue
+    how.forEach(function (h, n) { if (h) df[n]++ })
+    held.push({ entry: e, text: text, how: how })
+  }
+  var weight = df.map(function (d) { return d ? Math.log(1 + index.length / d) : 0 })
+  var total = weight.reduce(function (a, w) { return a + w }, 0)
+  var hits = []
+  for (var j = 0; j < held.length; j++) {
+    var h = held[j], e = h.entry, text = h.text
+    var got = 0
+    for (var n = 0; n < terms.length; n++) if (h.how[n]) got += weight[n]
+    var cover = got / total
+    if (cover < PARTIAL) continue
+    var inside = h.how.indexOf(2) !== -1
+    if (text.squashed === undefined) { text.squashed = squash(e.label); text.label = words(e.label) }
+    // Label prefix, label phrase, a word in the label, a word elsewhere, then only inside a word.
     var rank = e.kind === KIND.window && !inside ? 0
              : text.squashed.indexOf(squashed) === 0 ? 0
-             : startsWord(text.label || (text.label = words(e.label)), spaced) ? 1 : 2
-    hits.push({ rank: rank, exact: text.squashed === squashed ? 0 : 1,
+             : inside ? 4
+             : startsWord(text.label, spaced) ? 1
+             : terms.some(function (t, n) { return holds({ keywords: text.label }, t, also[n]) === 1 }) ? 2 : 3
+    hits.push({ cover: cover, rank: rank, exact: text.squashed === squashed ? 0 : 1,
                 uses: -(uses[keyOf(e)] || 0), len: e.label.length, entry: e })
   }
   // Among equal matches, picked rows come first, most picked first.
   hits.sort(function (a, b) {
-    return a.rank - b.rank
+    return b.cover - a.cover
+        || a.rank - b.rank
         || a.uses - b.uses
         || a.entry.kind - b.entry.kind
         || a.exact - b.exact
