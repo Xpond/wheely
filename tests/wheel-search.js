@@ -63,6 +63,9 @@ const everyday = M.withBindings(M.panelRows(M.PANELS).concat(M.menuRows(everyday
   "XF86AudioRaiseVolume → Volume up\texec\tvol +5\n"), everydayMenu)
 const first = q => (M.search(everyday, q, 40, {})[0] || {}).label
 assert.equal(first("wifi"), "Network")
+// Omarchy's search-only words, which unlike aliases are no menu routes, are search words here too.
+assert.equal((M.search(M.menuRows({ "trigger.awake": { label: "Stay Awake", searchTerms: ["caffeine"], action: "a" } },
+  M.NO_CONDITIONS), "caffeine", 40, {})[0] || {}).label, "Stay Awake")
 assert.equal(first("open the wifi settings"), "Network")
 assert.equal(first("install software"), "Install")
 assert.equal(first("super l"), "Lock")

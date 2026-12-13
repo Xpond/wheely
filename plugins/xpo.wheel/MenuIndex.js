@@ -429,7 +429,7 @@ function menuRows(items, cond) {
     // A checked row is one choice of its submenu; picking it again cannot turn it off.
     if (e.checked) { row.choice = id.slice(0, id.lastIndexOf(".")); row.ticked = !!cond.checked[id] }
     row.keywords = [e.label, trail.join(" "), String(id).replace(/[.]/g, " "),
-                    [].concat(e.aliases || []).join(" "), e.description || ""]
+                    [].concat(e.aliases || [], e.searchTerms || []).join(" "), e.description || ""]
                    .join(" ").toLowerCase()
     out.push(row)
   }
