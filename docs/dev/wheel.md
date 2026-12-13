@@ -304,9 +304,8 @@ When rows refresh, the selection follows its action to the new position and clea
 if the action is gone or changed, so a refresh cannot turn a selected Logout into
 Reboot.
 
-**Matching.** A query word matches a row's label, menu path, search words (a menu entry's
-`aliases`, `searchTerms` and description) or keys, at the
-start of a word or inside one, so `record` finds Screenrecording, `night light` Nightlight and
+**Matching.** A query word matches a row's label, menu path and its submenus' titles, search
+words (a menu entry's `aliases`, `searchTerms` and description) or keys, at the start of a word or inside one, so `record` finds Screenrecording, `night light` Nightlight and
 `super l` Lock. `SYNONYMS` adds the menu's name for an everyday word (`wifi` network, `louder`
 up, `uninstall` remove), matched only as a whole word, and `FILLER` words (`open`, `the`, `my`)
 are dropped unless the query is nothing else. A row holding every word comes first; one
@@ -315,7 +314,10 @@ query's weight, where a word weighs `log(1 + rows / rows holding it)`: `wifi` ca
 settings`, `settings` hardly does. A word no row holds is ignored, so `prevent sleep` is a
 search for `sleep`.
 
-Rows sort on **cover** (that weight), **rank** (label prefix, label phrase, a word in the
+Rows sort on **cover** (that weight), **repair** (an action of Omarchy's Update menu, which
+restarts, resets or updates, follows rows matching as well unless a word names its place, the
+menu or a submenu's title, so `wifi` opens Network and `restart wifi` restarts it), **rank**
+(label prefix, label phrase, a word in the
 label, a word elsewhere, then only inside a word, so `lock` lists Lock and Stay Awake before
 Clock), **uses**, **kind** (slice, window, app, theme/font, menu, keybinding), an **exact
 label**, **recency** (windows only, by focus order) and **label length**. A window whose words
