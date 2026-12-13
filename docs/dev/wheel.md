@@ -320,7 +320,9 @@ label, a word elsewhere, then only inside a word, so `lock` lists Lock and Stay 
 Clock), **uses**, **kind** (slice, window, app, theme/font, menu, keybinding), an **exact
 label**, **recency** (windows only, by focus order) and **label length**. A window whose words
 match counts as rank 0, since its title is written by the program and a query lands
-mid-string.
+mid-string. A terminal titled just `nvim` also searches by what it runs: the wheel reads `ps` for
+the programs each terminal window runs, directly or by its shell, without their flags, again as
+windows open, close or retitle, and names the command in the row's trail (`MenuIndex.terminalCommands`).
 
 **Keeping up with Omarchy.** New menu rows are searchable the day they ship; what can go stale
 is the vocabulary. `tests/wheel-live.js` checks that every synonym still leads to a word the
