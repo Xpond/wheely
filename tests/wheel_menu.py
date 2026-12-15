@@ -146,6 +146,33 @@ Item {
   } }
 ''')
 
+    # A find from a script or an agent answers from the rows as the wheel last read them, so a toggle
+    # switched since then reads wrong. reread runs what opening the wheel runs, and checking says "yes"
+    # until every answer is in: the real checks, reread's other reads stood in by commands that end.
+    flag = base / "agent-flag"
+    reread = block(wheel, r"  function reread\(")
+    reads = "".join('  Process { id: %s; command: ["true"] }\n' % p for p in re.findall(r"(\w+)\.running = true", reread))
+    run("conditions-agent-recheck", '''
+  property var menuItems: ({ flag: { label: "Flag", action: "f", when: "sleep 0.3; [[ -f ''' + str(flag) + ''' ]]" } })
+  property string conditionText: ""
+  FileView { id: flagFile; path: ''' + json.dumps(str(flag)) + '''; printErrors: false }
+''' + conditions + reads + reread + "\n" + block(wheel, r"  function checking\(") + '''
+  Component.onCompleted: root.checkConditions()
+  Timer { interval: 900; running: true; onTriggered: {
+    if (root.conditions.when.flag || root.checking() !== "no") { console.error("FAIL the first check", root.checking()); Qt.exit(1); return }
+    flagFile.setText("on")
+    root.reread()
+    if (root.checking() !== "yes") { console.error("FAIL checking said no as the checks began"); Qt.exit(1); return }
+    waiting.start()
+  } }
+  Timer { id: waiting; interval: 50; repeat: true; property int left: 60; onTriggered: {
+    if (root.checking() === "yes" && --left) return
+    stop()
+    if (!root.conditions.when.flag) { console.error("FAIL a find after the checks would read the old toggle"); Qt.exit(1) }
+    else { console.log("PASS"); Qt.quit() }
+  } }
+''')
+
     # A pick that only bumps a count, as opening a submenu again does, rebuilds no setting rows.
     run("picks-keep-settings", '''
   property var uses: ({ a: 1 })
