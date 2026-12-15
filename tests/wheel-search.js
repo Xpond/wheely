@@ -99,6 +99,12 @@ const leads = q => (M.search(repairs, q, 40, {})[0] || {}).label
 assert.equal(leads("wifi"), "Network")
 assert.equal(leads("restart wifi"), "Wi-Fi")
 assert.equal(leads("update wifi"), "Wi-Fi")
+// Keyboard shortcuts are the keybindings to look up, ahead of the Keyboard submenu's, which edits them.
+const bindings = M.menuRows({ "learn.keybindings": { label: "Keybindings", action: "show" },
+  "setup.keyboard": { label: "Keyboard" }, "setup.keyboard.keybindings": { label: "Keybindings", action: "edit" } },
+  M.NO_CONDITIONS)
+assert.deepEqual(M.search(bindings, "show me my keyboard shortcuts", 40, {}).map(M.keyOf),
+  ["learn.keybindings", "setup.keyboard.keybindings"])
 
 // An independent scorer keeps stable ties in input order and returns original rows.
 function reference(rows, query, limit, uses) {
