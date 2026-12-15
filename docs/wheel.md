@@ -77,6 +77,8 @@ wheely launch 'trigger.toggle.idle-lock-on'   # ok, or none
 ```
 
 `wheely` calls `omarchy-shell shell call xpo.wheel find|launch`, joining its words into one query.
+A find first has the wheel read its toggles, ticks and theme again, as opening it does, so one
+switched by a key or a script reads right; that takes about a second.
 The `wheely` skill teaches an agent both commands. The installer links it beside Omarchy's own
 skills into each agent's skills folder that exists (`~/.claude/skills`, `~/.agents/skills`,
 `~/.codex/skills`, `~/.pi/agent/skills` and the rest), and `revert.sh` removes the links.

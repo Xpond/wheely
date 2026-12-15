@@ -587,6 +587,12 @@ Item {
     root.launched = ""
     return "ok"
   }
+  // A toggle's label, a tick, the theme in use: the wheel reads them as it opens, so a find would answer as
+  // of the last open. bin/wheely calls reread before a find, and finds once checking is "no".
+  function checking() {
+    return [conditionScan, menuSettle, themeList, themeNow, fontList, fontNow, lockList, toolList, bindList]
+      .some(function (p) { return p.running }) ? "yes" : "no"
+  }
 
   // Persist each pick; shell shutdown has no reliable flush point. Opening a setting is no pick.
   function countUse(e) {
