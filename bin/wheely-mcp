@@ -2,8 +2,11 @@
 """The wheel's find and launch as MCP tools over stdio, one JSON-RPC message a line.
 See docs/wheel.md#from-a-script-or-an-agent."""
 import json
+from pathlib import Path
 import subprocess
 import sys
+
+WHEELY = str(Path(__file__).resolve().with_name("wheely"))   # its find re-checks the wheel's toggles first
 
 
 def tool(name, description, param, about):
@@ -35,8 +38,7 @@ def answer(message):
         return {"tools": TOOLS}
     if method == "tools/call" and params.get("name") in ARGUMENT:
         value = str((params.get("arguments") or {}).get(ARGUMENT[params["name"]], ""))
-        run = subprocess.run(["omarchy-shell", "shell", "call", "xpo.wheel", params["name"], value],
-                             capture_output=True, text=True)
+        run = subprocess.run([WHEELY, params["name"], value], capture_output=True, text=True)
         text = (run.stdout or run.stderr).strip() or "the wheel did not answer: is the Omarchy shell running?"
         # A bare "none" reads as done to a small model; say what went wrong and how to go on.
         missed = params["name"] == "launch" and text == "none"
