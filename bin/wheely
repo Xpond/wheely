@@ -3,13 +3,11 @@
 # See docs/wheel.md#from-a-script-or-an-agent. The words are joined into one query.
 call() { omarchy-shell shell call xpo.wheel "$1" "$2"; }   # a call always carries one argument
 case ${1:-} in
-  find|launch) ;;
+  # The wheel reads toggles, ticks and the theme in use as it opens; a find has it read them again
+  # first, waiting a few seconds at most. Only the find itself reports a shell that is down.
+  find) call reread '' &>/dev/null
+        for _ in {1..100}; do [[ $(call checking '' 2>/dev/null) == yes ]] || break; sleep 0.05; done ;;
+  launch) ;;
   *) echo "usage: wheely find <words...> | wheely launch <key>" >&2; exit 2 ;;
 esac
-# The wheel reads toggles, ticks and the theme in use as it opens; a find has it read them again
-# first, waiting up to 5 s for the answers.
-if [[ $1 == find ]]; then
-  call reread '' >/dev/null
-  for _ in {1..100}; do [[ $(call checking '') == yes ]] || break; sleep 0.05; done
-fi
-cmd=$1; shift; call "$cmd" "$*"
+call "$1" "${*:2}"
