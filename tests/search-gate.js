@@ -18,7 +18,7 @@ const read = p => { try { return fs.readFileSync(p, "utf8") } catch { return "" 
 function installed(omarchy) {
   // As Wheel.qml's menuItems merges them, less the CLI tools this machine happens to have.
   const designs = spawnSync("omarchy-lock-design", ["list"], { encoding: "utf8" }).stdout || ""
-  const items = M.merge(M.menuOf(read(`${omarchy}/default/omarchy/omarchy-menu.jsonc`)), M.LOGS,
+  const items = M.merge(M.menuOf(read(`${omarchy}/default/omarchy/omarchy-menu.jsonc`)), M.LOGS, M.powerItems(),
     M.lockItems(M.lines(designs)), M.menuOf(read(`${process.env.HOME}/.config/omarchy/extensions/omarchy-menu.jsonc`)))
   const wheel = read(path.join(__dirname, "../plugins/xpo.wheel/Wheel.qml"))
   const command = JSON.parse(wheel.match(/id: bindList[^]*?command: (\[.*\])/)[1])

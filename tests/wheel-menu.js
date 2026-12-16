@@ -73,6 +73,16 @@ assert.deepEqual(M.search(M.menuRows(logMenu, M.NO_CONDITIONS), "logs", 40, {}).
 assert.deepEqual(M.childrenOf(logMenu, "", M.NO_CONDITIONS).map(e => e.label), ["System"], "logs joined a ring")
 console.log("ok: the logs are one search away, yet no ring shows them")
 
+// Omarchy switches power profiles only in its Power panel, which a desktop's bar hides. Setup › Power
+// lists those this machine has, ticked as the one in use; a search for power opens it, picking none.
+const powerMenu = M.merge({ setup: { label: "Setup" } }, M.powerItems())
+const powerCond = M.parseConditions("setup.power.power-saver:w\nsetup.power.balanced:w\nsetup.power.balanced:c\n", powerMenu)
+assert.deepEqual(M.childrenOf(powerMenu, "setup.power", powerCond).map(e => e.label + "|" + e.action),
+  ["Power Saver|omarchy-powerprofiles-set autodetect power-saver", "Balanced ✓|omarchy-powerprofiles-set autodetect balanced"])
+assert.equal(M.search(M.menuRows(powerMenu, powerCond), "power", 40, {})[0].node, "setup.power", "a search for power picked a profile")
+assert.equal(M.search(M.menuRows(powerMenu, powerCond), "power profile", 40, {})[0].node, "setup.power")
+console.log("ok: Setup › Power lists this machine's profiles, ticks the one in use, and leads a search for power")
+
 // Search takes every panel the live bar can open, whether or not it has a disc.
 const indexed = { staticRows: M.panelRows(M.OVERLAYS.concat(M.EXTRAS)),
   styleRows: [], bindRows: [], settingRows: M.settingRows(M.SHORTCUT, false, [], M.SKIPPED), manualRows: [], menuItems: {},

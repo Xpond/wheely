@@ -51,8 +51,8 @@ Item {
   property string currentTheme: ""
   property string currentFont: ""
   // The user's entries override the defaults by id; lock designs join as a Style submenu, logs as search-only rows,
-  // installed mise tools as Remove rows.
-  readonly property var menuItems: MenuIndex.merge(root.defaultMenu, MenuIndex.LOGS,
+  // power profiles as a Setup submenu, installed mise tools as Remove rows.
+  readonly property var menuItems: MenuIndex.merge(root.defaultMenu, MenuIndex.LOGS, MenuIndex.powerItems(),
     MenuIndex.lockItems(MenuIndex.lines(root.lockText)), MenuIndex.toolItems(MenuIndex.lines(root.toolText)), root.userMenu)
   // [] is home; nested ids point at submenu rings.
   property var path: []

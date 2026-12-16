@@ -1255,8 +1255,11 @@ ShellRoot {
       if (!entries[i].manifest.__isFirstParty) add(entries[i].id, entries[i].manifest)
     if (!shell.bar || typeof shell.bar.findPanelWidget !== "function") return out
     var plugins = shell.pluginRegistry.installedPlugins
-    for (let id in plugins)
-      if (shell.isBarWidgetPanelPlugin(id) && shell.bar.findPanelWidget(id)) add(id, plugins[id])
+    // A widget the bar hides, as Power without a battery, has no popout to open.
+    for (let id in plugins) {
+      let widget = shell.isBarWidgetPanelPlugin(id) && shell.bar.findPanelWidget(id)
+      if (widget && widget.visible) add(id, plugins[id])
+    }
     return out
   }
 
