@@ -83,7 +83,8 @@ take the unlock for a lock never made and lock again. A resume lights the displa
 first key plays the design on a lit panel instead of waiting out the monitor in the dark. The
 countdown pauses while the wake command runs, and an in-flight blank finishes before a
 queued wake starts. Input after a quiet second runs the wake scripts; steady typing or a
-moving mouse only restarts the timeout. The allowance is a margin, not a signal that the
+moving mouse only restarts the timeout. A pointer resting where the lock appears is no input,
+though Qt raises its arrival as a move. The allowance is a margin, not a signal that the
 monitor has finished waking.
 
 ## Unlock timing

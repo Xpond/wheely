@@ -166,8 +166,13 @@ Item {
     MouseArea {
       anchors.fill: parent
       hoverEnabled: true
+      // Qt raises the pointer's arrival as the lock appears as a move; only a move from there is input.
+      property point arrival: Qt.point(-1, -1)
       onClicked: { root.wakeRequested(); root.forcePasswordFocus() }
-      onPositionChanged: root.wakeRequested()
+      onPositionChanged: function (mouse) {
+        if (arrival.x < 0) arrival = Qt.point(mouse.x, mouse.y)
+        else if (mouse.x !== arrival.x || mouse.y !== arrival.y) root.wakeRequested()
+      }
     }
 
     // The field is frosted glass over the design, edged in its light, which glows faintly around it.
