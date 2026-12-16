@@ -72,7 +72,7 @@ console.log("ok: picks execute once after unmapping with exact arguments")
   const scope = { root, MenuIndex: M,
     Util: { execDetached: command => effects.push(["action", command]) },
     Hyprland: { dispatch: command => effects.push(["window", command]) } }
-  for (const name of ["act", "runnable", "rowKey", "find", "launch"]) root[name] = method(wheelSource, name, scope)
+  for (const name of ["act", "runnable", "rowKey", "stockRuns", "find", "launch"]) root[name] = method(wheelSource, name, scope)
   assert.deepEqual(JSON.parse(root.find("lock")),
     [{ label: "Lock", trail: "", kind: "menu", key: "system.lock", runs: "omarchy-lock-screen" }])
   assert.equal(JSON.parse(root.find("suspend"))[0].runs, undefined, "a command you wrote reached the agent")
@@ -81,8 +81,11 @@ console.log("ok: picks execute once after unmapping with exact arguments")
     "a window is named by its address and told from an app")
   assert.equal(root.launch("system.lock"), "ok")
   assert.equal(root.launch("0xabc"), "ok")
+  assert.equal(root.launch("omarchy-lock-screen"), "ok", "a row's stock command did not name it")
+  assert.equal(root.launch("my-suspend --token abc123"), "none", "a command you wrote ran as a key")
   assert.equal(root.launch("install"), "none")
-  assert.deepEqual(effects, [["action", "omarchy-lock-screen"], ["window", 'hl.dsp.focus({ window = "address:0xabc" })']])
+  assert.deepEqual(effects, [["action", "omarchy-lock-screen"], ["window", 'hl.dsp.focus({ window = "address:0xabc" })'],
+    ["action", "omarchy-lock-screen"]])
   assert.deepEqual(picks, [], "an agent's launch counted as your pick")
   assert.equal(root.launched, "", "Backspace in a panel an agent opened would return to the wheel")
   assert.ok(rebuilt.length, "a closed wheel searched a stale index")

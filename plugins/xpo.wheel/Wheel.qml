@@ -576,15 +576,18 @@ Item {
     // In MenuIndex.KIND order. A window's label is its title, so its kind tells it from the app of that name.
     var kinds = ["panel", "window", "app", "theme or font", "menu", "keybinding"]
     return JSON.stringify(MenuIndex.search(root.index.filter(root.runnable), text, 10, root.uses).map(function (e) {
-      // What a row of Omarchy's own menu runs tells rows of one name apart; a command you wrote may hold a secret.
-      var stock = root.defaultMenu[e.id]
-      return { label: e.label, trail: e.trail || "", kind: kinds[e.kind], key: root.rowKey(e),
-               runs: stock && stock.action === e.action ? e.action : undefined }
+      return { label: e.label, trail: e.trail || "", kind: kinds[e.kind], key: root.rowKey(e), runs: root.stockRuns(e) }
     }))
+  }
+  // What a row of Omarchy's own menu runs tells rows of one name apart; a command you wrote may hold a secret.
+  function stockRuns(e) {
+    var stock = root.defaultMenu[e.id]
+    return stock && stock.action === e.action ? e.action : undefined
   }
   function launch(key) {
     if (!root.opened) root.rebuildIndex()
-    var e = root.index.find(function (r) { return root.runnable(r) && root.rowKey(r) === key })
+    // A small model may hand back what a row runs in place of its key; it names the row as well.
+    var e = root.index.find(function (r) { return root.runnable(r) && (root.rowKey(r) === key || root.stockRuns(r) === key) })
     if (!e) return "none"
     root.act(e)
     // The wheel did not open this panel, so Backspace in it must not return to the wheel.

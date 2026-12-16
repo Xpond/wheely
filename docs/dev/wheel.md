@@ -344,7 +344,8 @@ same index over shell IPC: `find(text)` rebuilds it if the
 wheel is closed, filters to rows `act()` can run, and returns the top 10 of `MenuIndex.search`
 as JSON, a row of Omarchy's own menu with the command it runs (`runs`) so rows of one name
 differ; a command from your menu or a keybinding may hold a secret and is left out.
-`launch(key)` runs the row whose `keyOf` (or, for a window, address) matches through
+`launch(key)` runs the row whose `keyOf` (or, for a window, address, or `runs`, which a small
+model hands back in place of the key) matches through
 `act()`, which `run()` also queues. Neither calls `countUse`, so an agent cannot skew your
 ranking. `tests/wheel-actions.js` covers both. The rows' `when` and `checked`, and the theme and
 font in use, are read as the wheel opens (`reread`), so before a find `bin/wheely` calls `reread`
