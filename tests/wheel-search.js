@@ -99,6 +99,15 @@ const leads = q => (M.search(repairs, q, 40, {})[0] || {}).label
 assert.equal(leads("wifi"), "Network")
 assert.equal(leads("restart wifi"), "Wi-Fi")
 assert.equal(leads("update wifi"), "Wi-Fi")
+// Keyboard shortcuts are the keybindings to look up, ahead of the Keyboard submenu's, which edits them.
+const bindings = M.menuRows({ "learn.keybindings": { label: "Keybindings", action: "show" },
+  "setup.keyboard": { label: "Keyboard" }, "setup.keyboard.keybindings": { label: "Keybindings", action: "edit" } },
+  M.NO_CONDITIONS)
+assert.deepEqual(M.search(bindings, "show me my keyboard shortcuts", 40, {}).map(M.keyOf),
+  ["learn.keybindings", "setup.keyboard.keybindings"])
+// The wheel's own shortcut is a keyboard shortcut too.
+const withSettings = bindings.concat(M.settingRows(M.SHORTCUT, false, [], M.SKIPPED, 0, true, M.PAUSE_KEY))
+assert.equal(M.keyOf(M.search(withSettings, "wheely keyboard shortcut", 40, {})[0]), "setting:shortcut")
 
 // An independent scorer keeps stable ties in input order and returns original rows.
 function reference(rows, query, limit, uses) {

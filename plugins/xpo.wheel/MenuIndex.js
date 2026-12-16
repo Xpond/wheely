@@ -782,7 +782,9 @@ var FILLER = { the: 1, a: 1, an: 1, my: 1, me: 1, to: 1, of: 1, for: 1, and: 1, 
                how: 1, do: 1, is: 1, it: 1, this: 1, open: 1, turn: 1, make: 1, can: 1 }
 
 function search(index, query, limit, uses) {
-  var q = String(query || "").trim().toLowerCase()
+  // Keyboard shortcuts are the menu's keybindings, not its Keyboard submenu. A query word matches a
+  // word's start, so "keybinding" finds the Wheely shortcut's "keybinding" as well.
+  var q = String(query || "").trim().toLowerCase().replace(/\bkeyboard shortcuts?\b/g, "keybinding")
   var squashed = squash(q)
   // A query of symbols alone has no term to match.
   if (!squashed) return []

@@ -308,8 +308,9 @@ Reboot.
 words (a menu entry's `aliases`, `searchTerms` and description) or keys, at the start of a word
 or inside one, so `record` finds Screenrecording, `night light` Nightlight and
 `super l` Lock. `SYNONYMS` adds the menu's name for an everyday word (`wifi` network, `louder`
-up, `uninstall` remove), matched only as a whole word, and `FILLER` words (`open`, `the`, `my`)
-are dropped unless the query is nothing else. A row holding every word comes first; one
+up, `uninstall` remove), matched only as a whole word; `keyboard shortcuts` reads as
+`keybinding`, so the list comes before the Keyboard submenu's file that edits them. `FILLER`
+words (`open`, `the`, `my`) are dropped unless the query is nothing else. A row holding every word comes first; one
 holding only some still shows below them if those words carry at least `PARTIAL` (0.3) of the
 query's weight, where a word weighs `log(1 + rows / rows holding it)`: `wifi` carries `wifi
 settings`, `settings` hardly does. A word no row holds is ignored, so `prevent sleep` is a
@@ -341,7 +342,10 @@ fixed with a synonym, or for one item's own words, upstream.
 **Scripts and agents** ([setup and usage](../wheel.md#from-a-script-or-an-agent)) reach the
 same index over shell IPC: `find(text)` rebuilds it if the
 wheel is closed, filters to rows `act()` can run, and returns the top 10 of `MenuIndex.search`
-as JSON; `launch(key)` runs the row whose `keyOf` (or, for a window, address) matches through
+as JSON, a row of Omarchy's own menu with the command it runs (`runs`) so rows of one name
+differ; a command from your menu may hold a secret and is left out.
+`launch(key)` runs the row whose `keyOf` (or, for a window, address, or `runs`, which a small
+model hands back in place of the key) matches through
 `act()`, which `run()` also queues. Neither calls `countUse`, so an agent cannot skew your
 ranking. `tests/wheel-actions.js` covers both. The rows' `when` and `checked`, and the theme and
 font in use, are read as the wheel opens (`reread`), so before a find `bin/wheely` calls `reread`

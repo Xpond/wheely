@@ -17,7 +17,8 @@ def tool(name, description, param, about):
 TOOLS = [
     tool("find", "Search everything this Omarchy desktop can do: settings panels such as wifi or bluetooth, apps, open "
          "windows, workspaces, toggles, menu actions and keyboard shortcuts. Returns up to 10 rows as JSON: label, "
-         "trail (where it lives), kind and key. A window's label is its title. Every row runs with launch, a keybinding "
+         "trail (where it lives), kind and key, and for a row of Omarchy's own menu, runs: the command it runs, which "
+         "tells rows of one name apart. A window's label is its title. Every row runs with launch, a keybinding "
          "too: launch does what its keys do.", "text", "A few words, like a search box"),
     tool("launch", "Run one row find returned, by its key; what it opens shows on the user's screen. Answers ok. "
          "Opening a panel, app or window, a toggle or the volume needs no confirmation: "

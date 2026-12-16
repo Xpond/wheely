@@ -72,7 +72,7 @@ From a terminal, or an agent without MCP:
 
 ```bash
 wheely find stay awake
-# [{"label":"Stay Awake","trail":"Trigger › Toggle · Super Ctrl I","kind":"menu","key":"trigger.toggle.idle-lock-on"}]
+# [{"label":"Stay Awake","trail":"Trigger › Toggle · Super Ctrl I","kind":"menu","key":"trigger.toggle.idle-lock-on","runs":"omarchy-toggle-idle"}]
 wheely launch 'trigger.toggle.idle-lock-on'   # ok, or none
 ```
 
