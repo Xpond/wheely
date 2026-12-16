@@ -58,8 +58,8 @@ with tempfile.TemporaryDirectory(prefix="lock-process-") as directory:
     # logger too, so the simulated lock's events stay out of the journal wake diagnostics read.
     for name in ["omarchy-hyprland-session-locked", "fprintd-list", "omarchy-system-wake",
                  "omarchy-brightness-display", "omarchy-brightness-keyboard", "logger"]:
-        # A wake leaves its file until it finishes, so one killed with its worker stays behind.
-        command = 'touch "$HOME/wake.$$"; sleep 2; rm "$HOME/wake.$$"' if name == "omarchy-system-wake" else 'exit 1'
+        # A wake leaves its file until it finishes, so one killed with its worker stays behind; each counts in wakes.
+        command = 'echo >> "$HOME/wakes"; touch "$HOME/wake.$$"; sleep 2; rm "$HOME/wake.$$"' if name == "omarchy-system-wake" else 'exit 1'
         if name == "omarchy-hyprland-session-locked":
             command = "exit 2" # The compositor cannot report its lock state during startup.
         path = stubs / name
@@ -197,6 +197,7 @@ ShellRoot {
         (config / "lock-design").write_text("mycelium\n")
         print("ok: a fresh worker requests its wallpaper once", flush=True)
 
+        (home / "wakes").unlink(missing_ok=True)
         requested_at = time.time() * 1000
         assert ipc("wake") == "unlocked", "an unlocked shell claimed the lid's wake"
         assert not shell_locked()
@@ -210,6 +211,8 @@ ShellRoot {
         # five seconds are seen before the machine sleeps, and the first key after wakes a blank.
         assert not status().get("secure"), "a suspend would cut the design's entrance short"
         until(lambda: status().get("secure"), "a blanked lock still held a suspend back")
+        # The pointer resting where the lock appears is no input: a wake for it put the blank past the fallback.
+        assert not (home / "wakes").exists(), "the pointer's arrival woke the lock"
         assert status()["lastEvent"] == "display: blank" and time.time() * 1000 - requested_at > 4500
         # Stopped past the watch's tick, the worker sees the wall clock jump as a suspend does it.
         # It lights the display and leaves the design hidden for the first input.
