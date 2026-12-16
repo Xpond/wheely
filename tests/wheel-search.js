@@ -105,6 +105,9 @@ const bindings = M.menuRows({ "learn.keybindings": { label: "Keybindings", actio
   M.NO_CONDITIONS)
 assert.deepEqual(M.search(bindings, "show me my keyboard shortcuts", 40, {}).map(M.keyOf),
   ["learn.keybindings", "setup.keyboard.keybindings"])
+// The wheel's own shortcut is a keyboard shortcut too.
+const withSettings = bindings.concat(M.settingRows(M.SHORTCUT, false, [], M.SKIPPED, 0, true, M.PAUSE_KEY))
+assert.equal(M.keyOf(M.search(withSettings, "wheely keyboard shortcut", 40, {})[0]), "setting:shortcut")
 
 // An independent scorer keeps stable ties in input order and returns original rows.
 function reference(rows, query, limit, uses) {
