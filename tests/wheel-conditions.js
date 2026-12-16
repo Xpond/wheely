@@ -19,6 +19,8 @@ stub("omarchy-bar", 'echo "bar $*" >> "$STUBS/reads.log"; [[ $* == position ]] &
   + '[[ $* == "get omarchy.clock verticalFormat" ]] && printf "dd\\nMMM\\n\'W\'ww\\n\'\'yy\\n"; true\n')
 stub("omarchy-hw-x86", 'echo x86 >> "$STUBS/reads.log"; exit 1\n')
 stub("probe-reader", 'echo probe >> "$STUBS/reads.log"; echo value\n')
+stub("omarchy-powerprofiles-list", 'echo list >> "$STUBS/reads.log"; printf "power-saver\\nbalanced\\n"\n')
+stub("powerprofilesctl", 'echo profile >> "$STUBS/reads.log"; [[ $1 == get ]] && echo balanced\n')
 // What a script printed, and which pacman queries and readers it ran.
 function bash(script, fails = "") {
   for (const log of ["pacman.log", "reads.log"]) fs.writeFileSync(path.join(stubs, log), "")
@@ -53,6 +55,11 @@ try {
     assert.deepEqual(run.reads.trim().split("\n").sort(), ["bar get omarchy.clock verticalFormat", "bar position", "bar position top", "browser", "x86"],
       "a shared reader ran twice, or a setter was answered from a read")
   }
+  // Only the profiles this machine lists show, the one in use is ticked, and each is asked once.
+  const power = bash(M.conditionScript(M.powerItems()))
+  assert.deepEqual(power.stdout.trim().split("\n").sort(),
+    ["setup.power.balanced:c", "setup.power.balanced:w", "setup.power.power-saver:w"])
+  assert.equal(power.reads, "list\nprofile\n", "a power profile reader ran twice")
   const custom = {
     assignment: "probe=$(command -v wheel-test-no-such-command)",
     shortCircuit: "false && [[ $(probe-reader) == value ]]",

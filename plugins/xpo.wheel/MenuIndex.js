@@ -142,6 +142,22 @@ var LOGS = {
                      action: "omarchy-launch-tui --app-id=TUI.float journalctl --since -24h -p warning -e -n all -b all" }
 }
 
+// Omarchy switches power profiles only in its Power panel, which the bar hides without a battery. Setup › Power
+// lists the profiles this machine has, ticked as the one in use; a pick is remembered for AC or battery, as the
+// panel's is. Labeled Power alone, it leads a search for power, so Enter opens it rather than picking a profile.
+function powerItems() {
+  var out = { "setup.power": { icon: "󰐥", label: "Power", searchTerms: ["profile"] } }
+  var profiles = [["power-saver", "Power Saver", "󰾆"], ["balanced", "Balanced", "󰾅"],
+                  ["performance", "Performance", "󰓅"]]
+  for (var i = 0; i < profiles.length; i++) {
+    var id = profiles[i][0]
+    out["setup.power." + id] = { icon: profiles[i][2], label: profiles[i][1], action: "omarchy-powerprofiles-set autodetect " + id,
+                                 when: "[[ $(omarchy-powerprofiles-list) == *" + id + "* ]]",
+                                 checked: "[[ $(powerprofilesctl get) == " + id + " ]]" }
+  }
+  return out
+}
+
 // Shell panels in ring order; branded marks use their own QML components.
 var PANELS = [
   { plugin: "omarchy.audio", icon: "󰕾", label: "Audio" },
@@ -222,14 +238,14 @@ function panels(barIds) {
   return out.concat(OVERLAYS)
 }
 
-// Read-only commands the stock checks ask again and again, each exactly as they ask it.
+// Read-only commands the checks ask again and again, each exactly as they ask it.
 var CONDITION_READERS = [
   "omarchy-default-agent", "omarchy-default-browser", "omarchy-default-terminal", "omarchy-default-editor",
   "omarchy-default-dictation", "omarchy-dns", "omarchy-channel-current", "omarchy-lock-design current",
   "omarchy-bar position", "omarchy-bar background", "omarchy-bar get omarchy.clock format",
   "omarchy-bar get omarchy.clock verticalFormat", "omarchy-dock position", "omarchy-dock autohide", "omarchy-hw-x86",
   "omarchy-hyprland-workspace-layout-default", "omarchy-hyprland-corners", "omarchy-hyprland-window-transparency",
-  "omarchy-shell notifications isDnd"
+  "omarchy-shell notifications isDnd", "omarchy-powerprofiles-list", "powerprofilesctl get"
 ]
 
 // Every `when` and `checked` in one bash script, echoing `<id>:w` or `<id>:c` for each that holds.

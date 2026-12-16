@@ -106,6 +106,8 @@ def check(repo, base, run, block):
     widget = {"kinds": ["bar-widget"]}
     manifests["omarchy.weather"] = {**widget, "id": "omarchy.weather", "name": "Weather"}
     manifests["omarchy.dropbox"] = {**widget, "id": "omarchy.dropbox", "name": "Dropbox"}
+    # On the bar but hidden, as Power is without a battery: it has no popout to open.
+    manifests["omarchy.power"] = {**widget, "id": "omarchy.power", "name": "Power"}
     manifests["alice.audio"] = {**widget, "id": "alice.audio", "name": "Alice Audio",
                                 "omarchy": {"clonedFrom": "omarchy.audio"}}
     manifests["third.radar"] = {"kinds": ["bar-widget", "panel"], "id": "third.radar",
@@ -150,7 +152,7 @@ Item {
     function requestPluginPopout(id, owner) { activePopout = owner }
     function pluginOwnsBarObject(id, owner) { return owner === activePopout }
     function releasePluginPopout(id, owner) {}
-    function findPanelWidget(id) { return id === "omarchy.dropbox" ? null : ({}) }
+    function findPanelWidget(id) { return id === "omarchy.dropbox" ? null : ({ visible: id !== "omarchy.power" }) }
   }
   Component { id: pluginShellApiComponent; PluginShellApi {} }
   function pluginAppLibraryFor(cacheKey, key) { return {detached: true} }

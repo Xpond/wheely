@@ -237,7 +237,8 @@ Item {
   } }
   Timer { interval: 1400; running: true; onTriggered: {
     var ids = Object.keys(root.menuItems).sort().join(" ")
-    if (ids !== "logs.all logs.warnings system system.lock todo") { console.error("FAIL", ids); Qt.exit(1) }
+    if (ids !== "logs.all logs.warnings setup.power setup.power.balanced setup.power.performance setup.power.power-saver "
+        + "system system.lock todo") { console.error("FAIL", ids); Qt.exit(1) }
     else { console.log("PASS"); Qt.quit() }
   } }
 ''')

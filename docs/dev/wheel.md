@@ -294,8 +294,12 @@ live workspace, so `workspace 2` lists the windows on 2. Themes and fonts are
 `omarchy theme list` and `omarchy font list`, re-read on every open with the current
 ones ✓, fired as `omarchy theme set '<name>'`. Lock designs come from
 `omarchy-lock-design list` under one Style › Lockscreen Designs submenu, the designs
-marked `search: false` so they show only inside it. A binding that runs what a row
-already runs is no second row: it lends that row its description as search words, so
+marked `search: false` so they show only inside it. Power profiles come from
+`omarchy-powerprofiles-list` under Setup › Power, ticked by `powerprofilesctl get` and set
+with `omarchy-powerprofiles-set autodetect` as Omarchy's Power panel sets them; labeled
+Power alone, the submenu leads a search for `power`, so Enter picks no profile. A
+binding that runs what a row already runs is no second row: it lends that row its
+description as search words, so
 `idle` finds Stay Awake. The wheel's own bindings are no rows, and no row shows keys.
 A window action acts on Hyprland's active window, which stays put behind the wheel
 though `Hyprland.activeToplevel` reads null meanwhile.
@@ -559,8 +563,9 @@ and no two share one.
 `id` as Omarchy reads either, in a fixed order, plus the clipboard overlay. Adding a
 widget to the bar adds it to the wheel. A machine that never edited its bar has no user
 config, so Omarchy's shipped `shell.json` is read instead. Search does not follow the
-ring: each open asks the shell's facade for every bar widget and enabled third-party
-panel, so a panel is searchable with or without a disc. A custom ring is a list of the
+ring: each open asks the shell's facade for every bar widget the bar shows (Power hides
+without a battery, so it has no popout to open) and enabled third-party panel, so a panel
+is searchable with or without a disc. A custom ring is a list of the
 same keys picks are counted under, in `wheel.json` as `"slices"`, so it takes anything
 search finds except windows, files, answers and settings. A key that names nothing
 today is not drawn but keeps its place. The file is watched; the editor writes it back
