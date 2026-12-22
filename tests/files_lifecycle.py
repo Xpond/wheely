@@ -30,9 +30,9 @@ def check(files, run, block, line):
     if (!ok) { console.error("FAIL", message); Qt.exit(1) }
   }
 ''' + line(files, r"^  readonly property bool shown: .*") + line(files, r"^  readonly property var orderedEntries: .*")
-        + line(files, r"^  readonly property var rows: .*") + line(files, r"^  onSelChanged: .*")
-        + "\n".join(block(files, pattern) for pattern in [r"^  onShownChanged: \{", r"^  Timer \{\n    id: settle",
-                                                          r"^  function popOut\(\) \{"]) + '''
+        + line(files, r"^  readonly property var rows: .*")
+        + "\n".join(block(files, pattern) for pattern in [r"^  onSelChanged: \{", r"^  onShownChanged: \{",
+                                                          r"^  Timer \{\n    id: settle", r"^  function popOut\(\) \{"]) + '''
   Component.onCompleted: {
     entries = [{ name: "zAlpha", size: 9, isDir: false },
                { name: "alpha", size: 2, isDir: false }]
@@ -55,7 +55,11 @@ def check(files, run, block, line):
       root.opened = true; break
     case 1:
       root.check(root.settledSel === root.sel, "opening did not preview cached selection")
-      root.sel = ({ path: "visible-change" }); break
+      root.sel = ({ path: "lone-step" })
+      var lone = root.sel
+      root.check(root.settledSel === lone, "a lone step waited")
+      root.sel = ({ path: "visible-change" })
+      root.check(root.settledSel === lone, "a step right after another did not wait"); break
     case 2:
       root.check(root.settledSel === root.sel, "visible selection did not settle")
       root.editing = root.dirty = root.discarding = true; root.naming = "rename"
