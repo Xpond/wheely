@@ -295,11 +295,11 @@ live workspace, so `workspace 2` lists the windows on 2. Themes and fonts are
 ones ✓, fired as `omarchy theme set '<name>'`. Lock designs come from
 `omarchy-lock-design list` under one Style › Lockscreen Designs submenu, the designs
 marked `search: false` so they show only inside it. Power profiles come from
-`omarchy-powerprofiles-list` under Setup › Power, ticked by `powerprofilesctl get` and set
-with `omarchy-powerprofiles-set autodetect` as Omarchy's Power panel sets them; labeled
-Power alone, the submenu leads a search for `power`, so Enter picks no profile. A
-binding that runs what a row already runs is no second row: it lends that row its
-description as search words, so
+the power daemon under Setup › Power, asked over the bus because `powerprofilesctl` takes
+100 ms to start, and are set with `omarchy-powerprofiles-set autodetect` as Omarchy's Power
+panel sets them; labeled Power alone, the submenu leads a search for `power`, so Enter
+picks no profile. A binding that runs what a row already runs is no second row: it lends
+that row its description as search words, so
 `idle` finds Stay Awake. The wheel's own bindings are no rows, and no row shows keys.
 A window action acts on Hyprland's active window, which stays put behind the wheel
 though `Hyprland.activeToplevel` reads null meanwhile.

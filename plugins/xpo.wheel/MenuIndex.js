@@ -142,6 +142,9 @@ var LOGS = {
                      action: "omarchy-launch-tui --app-id=TUI.float journalctl --since -24h -p warning -e -n all -b all" }
 }
 
+// Asked over the bus, in 3 ms: powerprofilesctl, which omarchy-powerprofiles-list runs too, is a Python that takes 100.
+var POWER = "busctl get-property org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles org.freedesktop.UPower.PowerProfiles "
+
 // Omarchy switches power profiles only in its Power panel, which the bar hides without a battery. Setup › Power
 // lists the profiles this machine has, ticked as the one in use; a pick is remembered for AC or battery, as the
 // panel's is. Labeled Power alone, it leads a search for power, so Enter opens it rather than picking a profile.
@@ -152,8 +155,8 @@ function powerItems() {
   for (var i = 0; i < profiles.length; i++) {
     var id = profiles[i][0]
     out["setup.power." + id] = { icon: profiles[i][2], label: profiles[i][1], action: "omarchy-powerprofiles-set autodetect " + id,
-                                 when: "[[ $(omarchy-powerprofiles-list) == *" + id + "* ]]",
-                                 checked: "[[ $(powerprofilesctl get) == " + id + " ]]" }
+                                 when: "[[ $(" + POWER + "Profiles) == *" + id + "* ]]",
+                                 checked: "[[ $(" + POWER + "ActiveProfile) == *" + id + "* ]]" }
   }
   return out
 }
@@ -245,7 +248,8 @@ var CONDITION_READERS = [
   "omarchy-bar position", "omarchy-bar background", "omarchy-bar get omarchy.clock format",
   "omarchy-bar get omarchy.clock verticalFormat", "omarchy-dock position", "omarchy-dock autohide", "omarchy-hw-x86",
   "omarchy-hyprland-workspace-layout-default", "omarchy-hyprland-corners", "omarchy-hyprland-window-transparency",
-  "omarchy-shell notifications isDnd", "omarchy-powerprofiles-list", "powerprofilesctl get"
+  "omarchy-shell notifications isDnd", POWER + "Profiles", POWER + "ActiveProfile",
+  "omarchy-region", "omarchy-region-global", "omarchy-region-cn"
 ]
 
 // Every `when` and `checked` in one bash script, echoing `<id>:w` or `<id>:c` for each that holds.
@@ -264,14 +268,14 @@ function conditionScript(items) {
       // Everything else keeps its Bash meaning and ends the group: it may change the environment.
       // A shared read is `${__r<group>_<reader>=$(reader)}`: run on first use, then kept in this shell.
       var comparisons = []
-      var shape = expr.replace(/("?)\$\(([\w .-]+)\)\1 (==|!=) (\$'(?:\\.|[^'\\])*'|"[^"$`\\]*"|'[^']*'|[\w.*\/-]+)/g,
+      var shape = expr.replace(/("?)\$\(([\w ./-]+)\)\1 (==|!=) (\$'(?:\\.|[^'\\])*'|"[^"$`\\]*"|'[^']*'|[\w.*\/-]+)/g,
         function (match, quote, cmd, op, literal) {
           var r = CONDITION_READERS.indexOf(cmd)
           if (r < 0) return match
           comparisons.push(quote + "${__r" + group + "_" + r + "=$(" + cmd + ")}" + quote + " " + op + " " + literal)
           return "\0"
         })
-      var bare = /^(! )?([\w .-]+)$/.exec(expr)
+      var bare = /^(! )?([\w ./-]+)$/.exec(expr)
       if (/^\[\[ \0(?: (?:&&|\|\|) \0)* \]\]$/.test(shape))
         expr = shape.replace(/\0/g, function () { return comparisons.shift() })
       else if (bare && CONDITION_READERS.indexOf(bare[2]) >= 0)
