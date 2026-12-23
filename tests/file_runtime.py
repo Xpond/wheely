@@ -612,13 +612,19 @@ esac
   property string fullText: ""
   property string previewText: ""
   property bool showsMarkdown: false
-  property string previewPath: ''' + json.dumps(str(code)) + '''
+  property bool shown: true
+  property string previewPath: ''' + json.dumps(str(base / "FilesIndex.js")) + '''
   property int shownLines: 10
 ''' + highlighting.replace('Qt.resolvedUrl("highlight.py")', json.dumps("file://" + str(base / "plugins/xpo.files/highlight.py"))) + '''
   property var answers: []
   onHtmlLinesChanged: root.answers.push(root.htmlLines + ":" + root.previewHtml.split("<br>").length
                                         + (FilesIndex.head(root.previewHtml, 20, "<br>").endsWith("<br>…") ? "…" : ""))
-  Timer { interval: 0; running: true; onTriggered: root.fullText = ''' + json.dumps(code.read_text()) + ''' }
+  // The answer for a file left before it was coloured is dropped.
+  Timer { interval: 0; running: true; onTriggered: {
+    root.fullText = "left"
+    root.previewPath = ''' + json.dumps(str(code)) + '''
+    root.fullText = ''' + json.dumps(code.read_text()) + '''
+  } }
   Timer { interval: 2000; running: true; onTriggered: {
     if (String(root.answers) !== "22:22…,Infinity:300…" || root.previewHtml.indexOf("<font") < 0) {
       console.error("FAIL coloured", root.answers); Qt.exit(1); return

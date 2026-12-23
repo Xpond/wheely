@@ -73,7 +73,7 @@ Item {
   readonly property var sel: root.index >= 0 && root.index < root.rows.length
     ? root.rows[root.index] : null
 
-  // Debounce preview work while the selection is moving.
+  // Debounce preview work while the selection is moving; a lone step, or the first, previews at once.
   property var settledSel: null
   Timer {
     id: settle
@@ -187,19 +187,28 @@ Item {
   readonly property bool showsCode: !!root.previewText && !root.showsMarkdown
 
   function highlight(lines) {
-    highlighter.cancel()
+    highlighter.asked++
     if (!root.fullText || root.showsMarkdown) return
     highlighter.lines = lines
-    highlighter.start(["python3", root.highlightScript, root.previewPath, String(lines)])
+    highlighter.write(JSON.stringify([highlighter.asked, root.previewPath, lines]) + "\n")
   }
-  FilesProcess {
+  // One Pygments for as long as the panel shows: starting it takes longer than colouring a screen.
+  // An answer opens with its request's number, so one for a file since left is dropped.
+  Process {
     id: highlighter
+    property int asked: 0
     property int lines: 0
-    onFinished: output => {
-      var all = root.fullText.split("\n").length
-      root.previewHtml = output
-      root.htmlLines = highlighter.lines < all ? highlighter.lines : Infinity
-      if (highlighter.lines < all) root.highlight(all)
+    running: root.shown
+    command: ["python3", root.highlightScript]
+    stdinEnabled: true
+    stdout: SplitParser {
+      onRead: answer => {
+        if (parseInt(answer, 10) !== highlighter.asked) return
+        var all = root.fullText.split("\n").length
+        root.previewHtml = answer.slice(answer.indexOf(" ") + 1)
+        root.htmlLines = highlighter.lines < all ? highlighter.lines : Infinity
+        if (highlighter.lines < all) root.highlight(all)
+      }
     }
   }
 
@@ -298,7 +307,11 @@ Item {
     : root.showsCode ? (root.previewHtml && root.htmlLines >= root.shownLines ? FilesIndex.head(root.previewHtml, root.shownLines, "<br>")
                                          : FilesIndex.styledCode(root.previewText))
       : ""
-  onSelChanged: { if (root.shown) settle.restart(); ops.doomed = "" }
+  onSelChanged: {
+    if (root.shown && (!settle.running || !root.settledSel)) root.settledSel = root.sel
+    if (root.shown) settle.restart()
+    ops.doomed = ""
+  }
   // Saving rewrites the file and the folder answers with a new row for it, so only a new path
   // starts at the top.
   property string settledPath: ""

@@ -85,16 +85,17 @@ directory counts its listing block rather than its contents. `ordered()` shuffle
 before V4's `sort`, which slows badly on input already in another order, as
 FolderListModel's code-point order is to `localeCompare`.
 
-**Reading a file.** The preview follows the selection only once it has stopped moving
-(60 ms), so held arrows do not read and lay out every file
-they pass. Files over 256 KiB are never read; one that grew past that since listing
-is loaded off the UI thread but never decoded on it (200 MB blocked the shell for
-seconds). A NUL byte in the first kilobyte marks a binary, rather than an extension
-list. Video previews decode in software: Qt picks hardware decoding even for codecs
-the GPU lacks (AV1 on older cards) and shows black, so an `Env` pragma in the shell's
-`shell.qml` sets `QT_FFMPEG_DECODING_HW_DEVICE_TYPES=,`. A second sets
+**Reading a file.** A lone step previews at once; steps within 60 ms of the last wait
+for the selection to stop, so held arrows do not read and lay out every file they pass.
+Files over 256 KiB are never read; one that grew past that since listing is loaded off
+the UI thread but never decoded on it (200 MB blocked the shell for seconds). A NUL byte
+in the first kilobyte marks a binary, rather than an extension list. Video previews
+decode in software: Qt picks hardware decoding even for codecs the GPU lacks (AV1 on
+older cards) and shows black, so an `Env` pragma in the shell's `shell.qml` sets
+`QT_FFMPEG_DECODING_HW_DEVICE_TYPES=,`. A second sets
 `QT_FFMPEG_ENCODING_HW_DEVICE_TYPES=,`: Qt otherwise still probes the encoders on the
-first preview, loading CUDA and VAAPI for good (about 330 ms and 130 MiB in a bare player).
+first preview, loading CUDA and VAAPI for good (about 330 ms and 130 MiB in a bare
+player).
 
 **The diff view** (`Ctrl+D`) shows staged and unstaged changes against `HEAD` in the
 highlighter's One Dark. git's header goes, each `@@` becomes a `⋯` break, and instead
@@ -382,21 +383,20 @@ and reads a running job's gauge.
 
 ## Highlighting and Markdown
 
-Colour comes from pygments, one process per settled selection, and a second for the
-rest of a long file:
+Colour comes from pygments, in one `highlight.py` that runs while the panel shows
+(21 MB): starting it for each file took 50 to 75 ms, and running it colours a screen in
+11 to 25. It ends with the panel, or as its stdin closes if the shell goes. Each line asks
+and is answered in turn, in the style one-dark:
 
-    python3 highlight.py <path> <lines>     one interpreter, style=one-dark
+    [number, path, lines]  →  number markup
 
-One interpreter does the lexer lookup and the formatting together; naming the
-lexer with `pygmentize -N` would cost a second Python start and a shell to pipe
-them. The selection's own 60 ms settle means arrowing through a directory does not spawn
-a process per row. pygments' `get_lexer_for_filename` looks for plugin lexers and
-compiles its ~900 name patterns on every start; `lexer_for()` makes the same choice from
-the built-in table, a plain `*.ext` as a suffix test, and falls back to pygments if that
-table changes shape. Colour is a nicety: without `python3` or pygments the escaped plain
-text stays. It lands a beat after the text (interpreter start); one long-lived process
-would be the next step. An image's pixel size comes from ImageMagick's `identify`, also
-optional.
+A request waiting stops the file being coloured, and an answer whose number is not the
+last one asked is for a file since left, so it is dropped. pygments'
+`get_lexer_for_filename` looks for plugin lexers and compiles its ~900 name patterns on
+first use, 82 ms against 14; `lexer_for()` makes the same choice from the built-in
+table, a plain `*.ext` as a suffix test, and falls back to pygments if that table
+changes shape. Colour is a nicety: without `python3` or pygments the escaped plain text
+stays. An image's pixel size comes from ImageMagick's `identify`, also optional.
 
 **The uncoloured file travels through the same markup the coloured one does.**
 Swapping a plain-text item for a marked-up one steps the whole file down the

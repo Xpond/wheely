@@ -1,8 +1,10 @@
-"""Colour a file's first lines for Qt's StyledText: python3 highlight.py <path> <lines>"""
+"""Colour files' first lines for Qt's StyledText. A line of stdin asks, as JSON: [number, path, lines].
+A line of stdout answers: that number, a space, the markup."""
 from fnmatch import fnmatchcase
+import json
 import os
 import re
-import sys
+import select
 
 from pygments import format
 from pygments.formatters import HtmlFormatter
@@ -10,9 +12,8 @@ from pygments.lexers import find_lexer_class, get_lexer_for_filename
 from pygments.lexers._mapping import LEXERS
 from pygments.lexers.special import TextLexer
 
-path, lines = sys.argv[1], int(sys.argv[2])
-# A row a line, as FilesIndex.drawnText() has it.
-src = re.sub("[\r\u2028\u2029\ufdd0\ufdd1]", " ", open(path, errors="replace", newline="").read().replace("\r\n", "\n"))
+# Unbuffered, so select() sees a request that waits.
+requests = open(0, "rb", buffering=0)
 
 
 # Pygments' own choice by file name, without compiling all of its ~900 name patterns: a plain
@@ -26,7 +27,7 @@ def lexer_for(name):
     return max(found)[2](stripnl=False) if found else TextLexer(stripnl=False)
 
 
-def first_tokens(lexer):
+def first_tokens(lexer, src, lines):
     # Keep lookahead past the cut for comments and heredocs; stop consuming tokens at the cut.
     # The cut keeps the break after its last line, for the strip below to take rather than a blank line.
     body = src.removeprefix("\ufeff")
@@ -36,20 +37,12 @@ def first_tokens(lexer):
     for token, text in lexer.get_tokens(src):
         yield token, text[:left]
         left -= len(text)
-        if left <= 0:
+        # With a request waiting, this file is no longer the one shown.
+        if left <= 0 or select.select([requests], [], [], 0)[0]:
             break
 
 
-try:
-    lexer = lexer_for(os.path.basename(path))
-except Exception:
-    # pygments' table changed shape: its own, slower lookup. Failing that, the preview stays plain.
-    lexer = get_lexer_for_filename(path, stripnl=False)
-html = format(first_tokens(lexer), HtmlFormatter(nowrap=True, noclasses=True, style="one-dark"))
-
 # The same rules as FilesIndex.styledCode(), which shows the file until this answers.
-if html.endswith("\n"):
-    html = html[:-1]
 space = re.compile("[\t\x0b\x0c \xa0\u1680\u2000-\u200a\u202f\u205f\u3000]")
 closers = []
 
@@ -71,4 +64,22 @@ def styled(piece):
     return space.sub(lambda m: "&#%d;" % ord(m.group()), piece)
 
 
-sys.stdout.write("".join(map(styled, re.split("(<[^>]*>)", html))))
+def coloured(path, lines):
+    # A row a line, as FilesIndex.drawnText() has it.
+    src = re.sub("[\r\u2028\u2029\ufdd0\ufdd1]", " ", open(path, errors="replace", newline="").read().replace("\r\n", "\n"))
+    try:
+        lexer = lexer_for(os.path.basename(path))
+    except Exception:
+        # pygments' table changed shape: its own, slower lookup. Failing that, the preview stays plain.
+        lexer = get_lexer_for_filename(path, stripnl=False)
+    html = format(first_tokens(lexer, src, lines), HtmlFormatter(nowrap=True, noclasses=True, style="one-dark"))
+    return "".join(map(styled, re.split("(<[^>]*>)", html.removesuffix("\n"))))
+
+
+for request in requests:
+    asked, path, lines = json.loads(request)
+    try:
+        html = coloured(path, lines)
+    except Exception:
+        html = ""  # This file stays plain.
+    print(asked, html, flush=True)

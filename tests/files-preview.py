@@ -49,8 +49,16 @@ with tempfile.TemporaryDirectory(prefix="omarchy-preview-") as temporary:
     assert len(size.findall(styled)) == 1
     (base / "Styled.qml").write_text(size.sub("pieceLines: 3", styled))
 
-    def run(*command):
-        return subprocess.run(command, capture_output=True, text=True, check=True).stdout
+    # One highlighter answers every request, as the panel's does while it shows.
+    highlighter = subprocess.Popen(["python3", str(plugin / "highlight.py")], stdin=subprocess.PIPE,
+                                   stdout=subprocess.PIPE, text=True)
+
+    def coloured(path, lines):
+        highlighter.stdin.write(json.dumps([lines, str(path), lines]) + "\n")
+        highlighter.stdin.flush()
+        number, markup = highlighter.stdout.readline().removesuffix("\n").split(" ", 1)
+        assert number == str(lines), "an answer without its request's number"
+        return markup
 
     # Closing delimiters beyond the requested lines must still inform the lexer, and the cut keeps the
     # lines asked for when a blank one starts the file or ends the cut.
@@ -61,8 +69,8 @@ with tempfile.TemporaryDirectory(prefix="omarchy-preview-") as temporary:
                           ["", opening] + ["inside"] * 11]:
                 path = base / name
                 path.write_text(newline.join(lines + [closing, "after"]), newline="")
-                whole = run("python3", str(plugin / "highlight.py"), str(path), "100")
-                first = run("python3", str(plugin / "highlight.py"), str(path), "6")
+                whole = coloured(path, 100)
+                first = coloured(path, 6)
                 assert first == "<br>".join(whole.split("<br>")[:6]), (name, repr(newline), lines, first)
 
     def quick(name, timeout):
@@ -81,7 +89,10 @@ with tempfile.TemporaryDirectory(prefix="omarchy-preview-") as temporary:
         path.parent.mkdir(exist_ok=True)
         path.write_text(text, newline="")
         cases.append({"name": name, "text": text,
-                      "styled": run("python3", str(plugin / "highlight.py"), str(path), str(text.count("\n") + 1))})
+                      "styled": coloured(path, text.count("\n") + 1)})
+    # A shell that crashed only closes the pipe; reading on past that took a core and gigabytes.
+    highlighter.stdin.close()
+    assert highlighter.wait(5) == 0, "the highlighter did not end with the shell"
     (base / "cases.json").write_text(json.dumps(cases))
 
     # Each case previewed, then edited, in a pane narrow enough to wrap: plain code must draw the same
