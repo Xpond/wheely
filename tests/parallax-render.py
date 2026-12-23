@@ -51,9 +51,13 @@ import Quickshell
 Window {
   width: 640; height: 360; visible: true; color: "black"
   QtObject { id: panel; property bool visible: true; property var screen: null }
-  Image { id: picture; anchors.fill: parent; source: PICTURE; fillMode: Image.PreserveAspectCrop
-          asynchronous: false; smooth: true; mipmap: true }
-  Parallax { id: view; panel: panel; Component.onCompleted: layers = [picture] }
+  // A size of its own: Hyprland tiles the window, and how the edges sample depends on their size.
+  Item {
+    width: 1920; height: 1080
+    Image { id: picture; anchors.fill: parent; source: PICTURE; fillMode: Image.PreserveAspectCrop
+            asynchronous: false; smooth: true; mipmap: true }
+    Parallax { id: view; panel: panel; Component.onCompleted: layers = [picture] }
+  }
 
   function fail(message) { console.error("FAIL " + message); Qt.exit(1) }
   function shot(name, next) {
