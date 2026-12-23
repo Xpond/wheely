@@ -119,6 +119,10 @@ assert.equal(menuMayControl({ kinds: ["overlay"] }, "ui.panel"), false)
 assert.equal(menuMayControl({ kinds: ["menu"] }, "disabled.panel"), false)
 assert.equal(menuMayControl({ kinds: ["menu"] }, "auth.service"), false)
 assert.equal(menuMayControl({ kinds: ["menu"] }, "plain.service"), false)
+Object.assign(permissionShell, { menuPluginMayControl: menuMayControl, pluginHasBarCapabilities: () => false })
+const barMayControl = method(shellSource, "barPluginMayControl", { shell: permissionShell })
+assert.equal(barMayControl({ kinds: ["menu"] }, "ui.panel"), true, "the shell's own checks refuse the wheel a panel")
+assert.equal(barMayControl({ kinds: ["overlay"] }, "ui.panel"), false)
 
 const surfaceCalls = []
 const surfaceScope = {

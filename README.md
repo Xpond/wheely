@@ -7,7 +7,7 @@ search and launch through it too.
 
 https://github.com/user-attachments/assets/ae1dd625-12f5-46b3-b646-ba1e9c9a67e1
 
-> **Early release.** Made for Omarchy stable (4.5), and its tests also run against rc and edge's
+> **Early release.** Made for Omarchy stable (4.6), and its tests also run against rc and edge's
 > current packages. Used only with Quickshell 0.3.2.r7, one NVIDIA GPU and one monitor (a second
 > screen only as a virtual display), without fingerprint unlock. It patches Omarchy's shell files
 > with `sudo`, so `omarchy plugin add` cannot install it. It takes over `SUPER+A` and `SUPER+W`,

@@ -66,7 +66,9 @@ Its normal startup also runs the existing stranded-lock recovery check before re
 ## Wake timing
 
 The service blanks the display after five seconds of inactivity, starting on lock and
-restarting on input. After waking a blank display, a ten-second minimum lets the physical
+restarting on input. It waits until the compositor reports input idle, so any key after it, even a
+bound one such as volume that never reaches the lock, wakes it. After waking a blank display, a
+30-second minimum lets the physical
 monitor recover (one 4K display took about 4.2 seconds to show a picture after DPMS
 returned); input never shortens it, and afterwards the normal five seconds apply. A display
 lit by a resume with no input is blanked again after five seconds, sixty after a
