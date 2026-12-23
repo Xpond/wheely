@@ -81,13 +81,14 @@ with tempfile.TemporaryDirectory(prefix="lock-process-") as directory:
     source = source.replace("import QtQuick\n", "import QtQuick\nimport QtQuick.Window as QW\n")
     source = re.sub(r"  function realScreenCount\(\) \{.*?\n  }", "  function realScreenCount() { return 1 }", source, flags=re.S)
     source = source.replace("WlSessionLock {", "TestSessionLock {")
+    source = source.replace("IdleMonitor {", "TestIdleMonitor {")
     source = source.replace("WlSessionLockSurface {", "Loader { active: sessionLock.locked; sourceComponent: QW.Window {\ntransientParent: null\nwidth: 1920; height: 1080; visible: true\nproperty bool firstFrame: true\nonFrameSwapped: if (firstFrame) { firstFrame = false; console.log('LOCK_FRAME', Date.now()) }")
     source = source.replace("  PanelWindow {", "  }\n  PanelWindow {")
     source = source.replace("PanelWindow {", "QW.Window {\ntransientParent: null\nwidth: 1920; height: 1080\nproperty int frames: 0\nonFrameSwapped: if (++frames === 30) console.log(\"RENDERED\")")
     source = re.sub(r"^    (anchors \{ top:.*|WlrLayershell\..*|exclusionMode:.*)\n", "", source, flags=re.M)
     # Only the offscreen test contains this synthetic authentication entry point.
     source = source.replace('target: "lock"', 'target: "lock"\nfunction authenticated(): string { root.driveOffThenUnlock(); return "ok" }\n'
-                            'function typed(): string { root.wakeOnInput(); root.enteredPassword = "half"; return "ok" }\n'
+                            'function typed(): string { lockIdleMonitor.activity(); root.wakeOnInput(); root.enteredPassword = "half"; return "ok" }\n'
                             'function entered(): string { return JSON.stringify(root.enteredPassword) }')
     # The unlock names the delay it waited, which the design sets.
     source = qslog.patch(source, "    onTriggered: root.finishUnlock()",
@@ -101,6 +102,18 @@ Item {
  signal secureStateChanged()
  onLockedChanged: lockStateChanged()
  onSecureChanged: secureStateChanged()
+}''')
+    # Idle once input has been quiet for the timeout, as the compositor reports it.
+    (lock / "TestIdleMonitor.qml").write_text('''import QtQuick
+Timer {
+ property bool enabled
+ property real timeout
+ property bool respectInhibitors
+ property bool isIdle: false
+ function activity() { isIdle = false; restart() }
+ interval: timeout * 1000
+ running: enabled
+ onTriggered: isIdle = true
 }''')
     (out / "shell.qml").write_text('''import QtQuick
 import Quickshell
