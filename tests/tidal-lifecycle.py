@@ -141,7 +141,7 @@ print("ok: colorful/muted/static selections resume the same controller and anoth
 # Check the CLI's wallpaper paths without changing the desktop selection.
 installed, theme_folder = output / "data/wheely/themes/tidal", output / "config/omarchy/themes/tidal"
 installed.mkdir(parents=True, exist_ok=True)
-shutil.copy2(repo / "themes/tidal/tidal", installed / "tidal")
+shutil.copy2(repo / "themes/animated-theme", installed / "tidal")
 bin_dir = output / "bin"
 bin_dir.mkdir(exist_ok=True)
 for name, script in {"quickshell": "exit 0", "omarchy": 'printf "%s\\n" "$@" > "$TIDAL_CLI_LOG"'}.items():
@@ -168,11 +168,12 @@ shutil.rmtree(source, ignore_errors=True)
 data = ["colors.toml", "shell.toml", "icons.theme", "preview.jpg", "backgrounds/01-shoreline.jpg",
         "fastfetch/config.jsonc", "fastfetch/logo.txt", "fastfetch/scene.txt"]
 runtime = ["animated/shell.qml", "animated/tidal.frag.qsb", "animated/noise.frag.qsb"]
-for name in data + runtime + ["README.md", "preview.qml", "hooks/tidal-wallpaper", "animated/tidal.frag",
-                              "animated/noise.frag", "animated/noise.glsl", "animated/bake-bubbles.py"]:
+for name in data + runtime + ["README.md", "preview.qml", "animated/tidal.frag", "animated/noise.frag", "animated/noise.glsl", "animated/bake-bubbles.py"]:
     (source / name).parent.mkdir(parents=True, exist_ok=True)
     (source / name).write_text(name)
 shutil.copy2(repo / "themes/tidal/tidal", source / "tidal")
+for shared in ("animated-theme", "animated-theme-hook"):
+    shutil.copy2(repo / "themes" / shared, output / shared)
 (output / "fastfetch-play").write_text("player")
 (theme_folder / "backgrounds").mkdir(parents=True, exist_ok=True)
 (theme_folder / "backgrounds/stale.jpg").write_text("removed from the theme")

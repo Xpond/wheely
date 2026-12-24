@@ -36,6 +36,16 @@ const { M, wheelSource, binding, derive } = require("./wheel-source.js")
   const wh = { shortcut: "SUPER + A", pauseKey: "ALT + P", uses: {}, folders: [], skipped: [], themeText: "White\n" }
   derive(wh, "animatedThemeInstalled", "picks", "settingRows")
   assert.equal(wh.settingRows.some(r => r.setting === "pause"), false, "the pause row showed without an animated theme")
+  // A plugin has none of the full install's settings; its own key leaves Omarchy's SUPER + A alone, and a saved one wins.
+  Object.assign(wh, { standalone: true, savedShortcut: "", themeText: "Wheelie\n" })
+  delete wh.shortcut
+  derive(wh, "shortcut")
+  assert.deepEqual(wh.settingRows.map(r => r.setting), ["shortcut", "ring", "backdrop", "folders", "skipped", "forget", "history"])
+  assert.equal(wh.settingRows[0].trail, "SUPER + Z")
+  wh.savedShortcut = "SUPER + B"
+  assert.equal(wh.shortcut, "SUPER + B")
+  Object.assign(wh, { standalone: false, savedShortcut: "" })
+  assert.equal(wh.shortcut, "SUPER + A")
   for (const themes of ["Tidal\nWhite\n", "Wheelie\nWhite\n", "Tidal\nWheelie\nWhite\n"]) {
     wh.themeText = themes
     assert.equal(wh.settingRows[1].setting + " " + wh.settingRows[1].trail, "pause ALT + P", themes + "hid the pause row")

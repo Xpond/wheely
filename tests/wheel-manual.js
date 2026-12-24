@@ -4,14 +4,20 @@ const { M, wheelSource, binding } = require("./wheel-source.js")
 
 // The manual is search rows: `help` leads with the whole manual, and a word finds the key for it.
 const manual = read("plugins/xpo.wheel/manual.md")
-const rows = M.manualRows(manual)
+const rows = M.manualRows(manual, M.SHORTCUT, false)
 assert.equal(M.search(rows, "help", 40, {})[0].label, "Wheely manual")
 assert.equal(M.search(rows, "manual", 40, {})[0].label, "Wheely manual")
 for (const [query, trail] of [["rename", "F2 · Files"], ["help trash", "Del · Files"], ["calculator", "= · Search"],
      ["pin search", "Ctrl+T · Search"], ["new folder", "Ctrl+Shift+N · Files"], ["lock preview", "omarchy-shell lock preview · Lock screen"]])
   assert.equal(M.search(rows, query, 40, {})[0]?.trail, trail, query + " misses its row")
 assert.ok(rows.every(r => r.manual && !M.keyOf(r) && !M.pinnable(r)), "a manual row is counted or pinned")
-assert.ok(rows.every(r => !/[`|]/.test(r.label + r.trail) && r.label !== "What it does"), "markdown leaked into a row")
+assert.ok(rows.every(r => !/[`|<]/.test(r.label + r.trail) && r.label !== "What it does"), "markdown leaked into a row")
+
+// It names the key in use, and a plugin's leaves out what only the full install has.
+const alone = M.manualRows(manual, "SUPER + SHIFT + B", true)
+assert.equal(alone.find(r => r.label === "open or close the wheel").keys, "SUPER+SHIFT+B")
+assert.deepEqual(rows.filter(r => !alone.some(a => a.label === r.label)).map(r => r.keys),
+  ["SUPER+W", "Wallpaper pause", "Centered panels", "Lockscreen Designs", "omarchy-shell lock preview"])
 
 // The keys a manual section lists, from the first cell of its table rows.
 const keys = (md, ...sections) => new Set(sections.flatMap(name =>

@@ -20,7 +20,17 @@ Item {
   id: root
 
   property var shell: null
+  // Omarchy's own shell lacks the calls wheely's patches add, so there StockShell stands in for it.
+  onShellChanged: if (root.shell && !root.shell.closePeers) {
+    stock.active = true
+    stock.item.api = root.shell
+    root.shell = stock.item
+  }
+  Loader { id: stock; active: false; sourceComponent: StockShell { wheel: root } }
   property var manifest: null
+  // Added with `omarchy plugin add`, the plugin is this whole repository, and its helpers are not on PATH.
+  readonly property bool standalone: !!root.manifest && root.manifest.standalone === true
+  readonly property string bin: root.standalone ? root.manifest.__sourceDir + "/bin/" : ""
   // FileViews bind before the shell injects this property.
   property string omarchyPath: Quickshell.env("OMARCHY_PATH")
   readonly property string home: Quickshell.env("HOME")
@@ -53,7 +63,7 @@ Item {
   // The user's entries override the defaults by id; lock designs join as a Style submenu, logs as search-only rows,
   // power profiles as a Setup submenu, installed mise tools as Remove rows.
   readonly property var menuItems: MenuIndex.merge(root.defaultMenu, MenuIndex.LOGS, MenuIndex.powerItems(),
-    MenuIndex.lockItems(MenuIndex.lines(root.lockText)), MenuIndex.toolItems(MenuIndex.lines(root.toolText)), root.userMenu)
+    MenuIndex.lockItems(MenuIndex.lines(root.lockText)), MenuIndex.toolItems(MenuIndex.lines(root.toolText), root.bin), root.userMenu)
   // [] is home; nested ids point at submenu rings.
   property var path: []
   // Where the ring was before each submenu opened, so going up retraces the route.
@@ -65,9 +75,10 @@ Item {
   property var stockBarIds: null
   readonly property var barIds: root.userBarIds || root.stockBarIds
   readonly property var panels: MenuIndex.panels(root.barIds)
-  // A chosen ring is keys into search; otherwise it follows the bar.
+  // A chosen ring is keys into search; otherwise it follows the bar. Either way a panel the bar cannot
+  // open, as Power without a battery, is not in search and so not drawn.
   property var ringIds: null
-  readonly property var ring: root.ringIds ? MenuIndex.ringOf(root.index, root.ringIds) : root.panels
+  readonly property var ring: MenuIndex.ringOf(root.index, root.ringKeys)
   // What the ring editor edits, by key: a slice hidden for now, by a condition or a row not loaded
   // yet, is not drawn but keeps its place.
   readonly property var ringKeys: root.ringIds || root.panels.map(MenuIndex.keyOf)
@@ -76,7 +87,9 @@ Item {
   readonly property var styleRows: MenuIndex.styles(MenuIndex.lines(root.themeText), root.currentTheme,
                                                     MenuIndex.lines(root.fontText), root.currentFont)
   readonly property var bindRows: MenuIndex.bindRows(root.bindText)
-  property string shortcut: MenuIndex.SHORTCUT
+  // Null until its file is read, "" without a saved one.
+  property var savedShortcut: null
+  readonly property string shortcut: root.savedShortcut || (root.standalone ? MenuIndex.PLUGIN_SHORTCUT : MenuIndex.SHORTCUT)
   // The pause key is a setting while either animated theme is installed; Hyprland binds it while one is active.
   property string pauseKey: MenuIndex.PAUSE_KEY
   readonly property bool animatedThemeInstalled: MenuIndex.lines(root.themeText).some(name => name === "Wheelie" || name === "Tidal")
@@ -99,7 +112,8 @@ Item {
   property string depthState: ""
   readonly property string depthTrail: root.depthState || (root.depthOn ? "On" : "Off")
   // The manual is search rows, and Enter on one shows all of it on one sheet.
-  property var manualRows: []
+  property string manualText: ""
+  readonly property var manualRows: MenuIndex.manualRows(root.manualText, root.shortcut, root.standalone)
   property bool reading: false
   // Set on the first read, before reading: the manual's sheet is made then, and the query field moves into it.
   property bool manualRead: false
@@ -109,7 +123,7 @@ Item {
   readonly property int picks: Object.keys(root.uses).length
   readonly property var settingRows: MenuIndex.settingRows(root.shortcut, !!root.ringIds, root.folders, root.skipped,
                                                         root.picks, root.panelsCentered,
-                                                        root.animatedThemeInstalled ? root.pauseKey : "", root.depthTrail)
+                                                        root.animatedThemeInstalled ? root.pauseKey : "", root.depthTrail, root.standalone)
   // The setting row being changed in place: the field shows the value, the row what saving would do.
   property string editing: ""
   // The combo a shortcut row last heard: null before any, "" for a key with no name here.
@@ -557,7 +571,7 @@ Item {
     else if (e.address) Hyprland.dispatch("hl.dsp.focus({ window = \"address:" + e.address + "\" })")
     else if (e.dispatch) Hyprland.dispatch(e.dispatch)
     else if (e.appId) root.appLibrary.launch(e.appId, e.label)
-    else if (e.path && !browse) Quickshell.execDetached(["omarchy-open-path", e.path])
+    else if (e.path && !browse) Quickshell.execDetached([root.bin + "omarchy-open-path", e.path])
     else if (e.path && root.shell) {
       root.shell.summon("xpo.files", MenuIndex.pathPayload(e.path, root.windowed))
       root.launched = "xpo.files"
@@ -695,7 +709,7 @@ Item {
       pauseFile.setText(combo + "\n")
       return
     }
-    root.shortcut = combo
+    root.savedShortcut = combo
     shortcutFile.setText(combo + "\n")
   }
 
@@ -1047,7 +1061,7 @@ Item {
     themeNow.running = true
     fontList.running = true
     fontNow.running = true
-    lockList.running = true
+    if (!root.standalone) lockList.running = true
     toolList.running = true
     bindList.running = true
   }
@@ -1083,15 +1097,15 @@ Item {
 
   Process {
     id: lockList
-    running: true
+    running: !!root.manifest && !root.standalone
     command: ["omarchy-lock-design", "list"]
     stdout: StdioCollector { onStreamFinished: root.lockText = text }
   }
 
   Process {
     id: toolList
-    running: true
-    command: ["wheely-tool-remove", "list"]
+    running: !!root.manifest
+    command: [root.bin + "wheely-tool-remove", "list"]
     stdout: StdioCollector { onStreamFinished: root.toolText = text }
   }
 
@@ -1130,7 +1144,7 @@ Item {
 
   FileView {
     path: decodeURIComponent(Qt.resolvedUrl("manual.md").toString().replace("file://", ""))
-    onLoaded: root.manualRows = MenuIndex.manualRows(text())
+    onLoaded: root.manualText = text()
   }
 
   FileView {
@@ -1176,8 +1190,8 @@ Item {
   SettingFile {
     id: shortcutFile
     name: "wheel-shortcut"
-    onLoaded: root.shortcut = MenuIndex.shortcutIn(text(), MenuIndex.SHORTCUT)
-    onLoadFailed: root.shortcut = MenuIndex.SHORTCUT
+    onLoaded: root.savedShortcut = MenuIndex.shortcutIn(text(), "")
+    onLoadFailed: root.savedShortcut = ""
     onSaved: hyprReload.running = true
   }
   SettingFile {

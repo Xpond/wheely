@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Every animated theme's theme-set and post-boot hook: themes/<name>/hooks/<name>-wallpaper links here.
+# Every animated theme's theme-set and post-boot hook: install copies it in as <name>-wallpaper.
 set -euo pipefail
 
 name=$(basename -- "$0" -wallpaper)

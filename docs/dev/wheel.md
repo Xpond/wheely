@@ -8,6 +8,7 @@ traps, how search is built, and what the tests check.
     plugins/xpo.wheel/
       manifest.json    kinds: "overlay", "menu"; keepLoaded
       Wheel.qml        surface, geometry, state, and the comet
+      StockShell.qml   stands in for our shell patches where they are not installed
       WheelRing.qml    discs, labels, illumination and the disc mask
       RingTrack.qml    ring shader bindings
       ring.frag       antialiased circle, fading trail and disc cutouts
@@ -176,6 +177,28 @@ facade into the loaded item. The wheel's `menu` kind may control enabled UI
 plugins and use a detached application-library API, but it never receives the
 host ShellRoot, Bar, or plugin-loader maps. Small versioned shell patches add
 that facade support; the installer rebases them when Omarchy updates.
+
+**Without the patches.** `omarchy plugin add` installs the whole repository as one plugin, through the
+`manifest.json` at its root, on Omarchy's own shell. The facade then lacks `closePeers`, `panels`,
+`claimPopout`, `releasePopout` and `panelSurfaceVisible`, so `onShellChanged` swaps in `StockShell.qml`,
+which has them, and nothing else in the wheel asks which shell it is on:
+
+- Other panels open with `omarchy-shell shell summon` and close with `hideAll`. That closes whatever the
+  shell opened, the wheel included when a command opened it, so the shell lets go of the wheel first.
+- Files is not a plugin of its own there, so StockShell loads it, and draws one backdrop for both.
+- The panel list is `listPlugins`, which does not say whether a third-party bar widget has a panel, so of
+  those only clones of Omarchy's own are listed.
+- The key and a layer rule go to the running Hyprland with `hyprctl eval`, again on every `configreloaded`.
+  Its Lua cannot list bindings, so the key is unbound first; its globals last until a reload, so one
+  marks the rule as added. Without the rule Hyprland fades the backdrop in over 190 ms.
+
+`standalone`, which only the root manifest has, tells the plugin from the full install: it sets the default
+key, finds the helpers in the checkout's `bin/`, and hides the settings that need a patch and the
+manual rows marked `<!-- full install -->`. A full install whose patches do not apply yet gets
+StockShell without it, so the wheel still opens. `tests/stock_shell.py` runs StockShell over the API file
+Omarchy ships.
+
+`omarchy plugin validate` refuses any link inside a plugin, so the repository can hold none.
 
 `import qs.Commons` and `import qs.Ui` resolve from a third-party plugin, so
 the theme singletons (`Color`, `Style`, `Border`) and shared widgets
@@ -565,8 +588,8 @@ widget to the bar adds it to the wheel. A machine that never edited its bar has 
 config, so Omarchy's shipped `shell.json` is read instead. Search does not follow the
 ring: each open asks the shell's facade for every bar widget the bar shows (Power hides
 without a battery, so it has no popout to open) and enabled third-party panel, so a panel
-is searchable with or without a disc. A custom ring is a list of the
-same keys picks are counted under, in `wheel.json` as `"slices"`, so it takes anything
+is searchable with or without a disc, and the ring draws none that search lacks. A custom ring is a
+list of the same keys picks are counted under, in `wheel.json` as `"slices"`, so it takes anything
 search finds except windows, files, answers and settings. A key that names nothing
 today is not drawn but keeps its place. The file is watched; the editor writes it back
 without comments, keeping other keys. The ring keeps a constant arc per slice and grows

@@ -93,7 +93,7 @@ check(unfound.length === 0, `every keybinding is found by its description `
 // saved everyday queries still find their rows, so an upstream rename or a search change shows here.
 // scripts/search-audit.js adds queries for rows that have none.
 const all = G.rowsFor(menu.items, menu.binds)
-const vocabulary = new Set(all.concat(M.manualRows(read(path.join(here, "manual.md"))))
+const vocabulary = new Set(all.concat(M.manualRows(read(path.join(here, "manual.md")), M.SHORTCUT))
   .flatMap(r => (r.label + " " + r.keywords + " " + (r.keys || "")).toLowerCase().split(/[^a-z0-9]+/)))
 const lost = [...new Set(Object.values(M.SYNONYMS).flatMap(v => v.split(" ")))].filter(w => !vocabulary.has(w))
 check(lost.length === 0, "every synonym leads to a word some row holds", lost.join(", "))

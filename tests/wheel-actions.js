@@ -16,7 +16,7 @@ for (const [entry, expected] of [
   const effects = [], picks = [], dismissals = [], later = []
   const unmap = { running: false }
   const root = {
-    home: "/home/test", opened: true, launched: "", queued: null, slices: [entry], filePending: true, fileAction: "run",
+    home: "/home/test", bin: "", opened: true, launched: "", queued: null, slices: [entry], filePending: true, fileAction: "run",
     countUse: e => picks.push(e), dropScan() {},
     dismiss(immediate) { dismissals.push(immediate); unmap.running = !immediate },
     copy: text => effects.push(["copy", text]),

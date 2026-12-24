@@ -342,6 +342,32 @@ with tempfile.TemporaryDirectory(prefix="omarchy-install-") as temporary:
     assert fixture.run("revert.sh").returncode == 0 and fixture.all_stock()
     print("ok: edge's omarchy-dev is patched and reverted like a release")
 
+    # Upgrading `omarchy plugin add`: its checkout is where the wheel's link goes, so it moves out and installs from there.
+    fixture.publish(fixture.stock)
+    added, checkout = fixture.user / ".config/omarchy/plugins/xpo.wheel", asset_dir / "checkout"
+    elsewhere, fixture.repo = fixture.repo, added
+    shutil.copytree(elsewhere, added)
+    result = fixture.run()
+    assert result.returncode == 0 and f"This checkout is now {checkout}" in result.stdout, result.stdout + result.stderr
+    assert added.resolve() == checkout / "plugins/xpo.wheel" and (checkout / ".git").is_dir()
+    assert str(checkout) in hook.read_text() and all(fixture.installed(f) != fixture.stock[f] for f in fixture.files)
+    verify(fixture.user, checkout)
+    fixture.repo = checkout
+    assert fixture.run().returncode == 0 and "is now" not in fixture.run().stdout, "a rerun moved the checkout again"
+    assert fixture.run("revert.sh").returncode == 0 and fixture.all_stock() and (checkout / "install.sh").exists()
+    # Added again after that, the first checkout is the user's to remove; from another clone, the plugin's is.
+    shutil.copytree(elsewhere, added)
+    fixture.repo = added
+    result = fixture.run()
+    assert result.returncode == 1 and "an earlier checkout" in result.stderr and (added / "install.sh").exists(), result.stderr
+    fixture.repo = elsewhere
+    result = fixture.run()
+    assert result.returncode == 1 and "run its install.sh instead" in result.stderr and fixture.all_stock(), result.stderr
+    shutil.rmtree(added)
+    shutil.rmtree(checkout)
+    asset_dir.rmdir()
+    print("ok: a plugin's own install.sh moves its checkout out of the plugins folder and installs from there")
+
     # A missing command is named before anything changes.
     fixture.publish(fixture.stock)
     bare = fixture.base / "bin-without-fd"

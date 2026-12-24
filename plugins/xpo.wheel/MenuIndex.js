@@ -124,12 +124,12 @@ function lockItems(names) {
 }
 
 // Omarchy's mise tools (agy, codex...) have no Remove rows of their own; installed ones get one under Remove.
-function toolItems(names) {
+function toolItems(names, bin) {
   if (!names.length) return {}
   var out = { "remove.tool": { icon: "󰆍", label: "CLI Tool" } }
   for (var i = 0; i < names.length; i++)
     out["remove.tool." + i] = { icon: "󰆍", label: names[i].replace(/^\w+:/, ""),
-                                action: "omarchy-launch-floating-terminal-with-presentation wheely-tool-remove " + quote(names[i]) }
+                                action: "omarchy-launch-floating-terminal-with-presentation " + bin + "wheely-tool-remove " + quote(names[i]) }
   return out
 }
 
@@ -208,6 +208,17 @@ function livePanels(live) {
                keywords: p.name + " " + (mark.label || "") })
   }
   return out
+}
+
+// The panels Omarchy's own shell can open, from its plugin list: enabled third-party ones, and the bar
+// widgets known to have one, clones included. Any other widget may have none, which the list does not say.
+function stockPanels(plugins, own) {
+  var known = PANELS.concat(SEARCH_PANELS).map(function (p) { return p.plugin })
+  return plugins.filter(function (p) {
+    if (!p.enabled || p.id === own) return false
+    if (p.kinds.some(function (k) { return k === "panel" || k === "overlay" || k === "menu" })) return !p.firstParty
+    return known.indexOf(p.clonedFrom || p.id) >= 0
+  }).map(function (p) { return { id: p.id, name: p.name, source: p.clonedFrom || p.id } })
 }
 
 // A list wheel.json keeps, or null for its default: an empty list is the default too.
@@ -605,7 +616,8 @@ var SETTING_ICON = "󱥸"
 // Wheel settings are search rows: `wheely settings` lists them, and each is changed in place.
 // Wheely history rides along, answering to `history` rather than `settings`. The wallpaper pause
 // row comes with Wheelie and Tidal, the themes whose scenes it pauses: without its key, the row is left out.
-function settingRows(shortcut, customRing, folders, skipped, picks, centered, pauseKey, depth) {
+// Standalone, so are the settings only the full install has.
+function settingRows(shortcut, customRing, folders, skipped, picks, centered, pauseKey, depth, standalone) {
   return [{ icon: SETTING_ICON, label: "Wheely shortcut", trail: shortcut, kind: KIND.slice, setting: "shortcut",
             keywords: "wheely settings preferences shortcut keybinding keybind hotkey key launch open" },
           { icon: SETTING_ICON, label: "Wallpaper pause", trail: pauseKey, kind: KIND.slice, setting: "pause",
@@ -626,16 +638,21 @@ function settingRows(shortcut, customRing, folders, skipped, picks, centered, pa
             keywords: "wheely settings preferences forget clear picks history remembered ranking uses" },
           { icon: "󰅐", label: "Wheely history", trail: String(picks), kind: KIND.slice, setting: "history",
             keywords: "wheely history recent picks used opened launched" }]
-    .filter(function (r) { return r.setting !== "pause" || pauseKey })
+    .filter(function (r) {
+      return (r.setting !== "pause" || pauseKey) && !(standalone && /^(pause|panels|depth)$/.test(r.setting))
+    })
 }
 
 var MANUAL_ICON = "󰋗"
 
 // manual.md's table rows are search rows, `help` lists them, and Enter on any shows the whole
-// manual. None has a key of its own, so none is counted or pinned.
-function manualRows(raw) {
+// manual. None has a key of its own, so none is counted or pinned. Its SUPER+A is the key in use, and
+// standalone leaves out the rows marked as the full install's.
+function manualRows(raw, shortcut, standalone) {
   var out = [{ icon: MANUAL_ICON, label: "Wheely manual", trail: "", kind: KIND.slice, manual: true,
                keywords: "wheely manual help guide keys shortcuts docs" }]
+  raw = raw.replace("`SUPER+A`", "`" + shortcut.replace(/ /g, "") + "`")
+    .replace(standalone ? /^.*<!-- full install -->.*\n/gm : / <!-- full install -->/g, "")
   var ls = lines(raw), section = ""
   for (var i = 0; i < ls.length; i++) {
     if (ls[i].indexOf("## ") === 0) section = ls[i].slice(3)
@@ -712,12 +729,22 @@ function withShellValue(raw, name, key, value) {
 }
 
 var SHORTCUT = "SUPER + A"
+// Added with `omarchy plugin add`, the wheel leaves Omarchy's own SUPER + A, Select all, alone.
+var PLUGIN_SHORTCUT = "SUPER + Z"
 var PAUSE_KEY = "CTRL + SPACE"
 
 // A saved shortcut by the rule the Hyprland block reads it with; anything else is the default.
 function shortcutIn(raw, fallback) {
   var saved = String(raw || "").split("\n")[0].trim()
   return /^[A-Z0-9_][A-Z0-9_ +]*[A-Z0-9_]$/.test(saved) && saved.indexOf(" + ") >= 0 ? saved : fallback
+}
+
+// What config/hyprland.lua sets up in the full install: the wheel's key, and no fade of Hyprland's over its
+// own. The rule is added once per reload, which clears the flag with it.
+function hyprSetup(shortcut) {
+  return 'hl.unbind("' + shortcut + '") hl.bind("' + shortcut + '", hl.dsp.global("xpo.wheel:toggle"), { description = "Wheel" }) '
+    + 'if not wheely then wheely = true hl.layer_rule({ match = { namespace = "^(omarchy-wheel|omarchy-wheel-backdrop|omarchy-files)$" }, '
+    + 'no_anim = true, animation = "none" }) end'
 }
 
 // One spelling for a combo however it was written: "SUPER SHIFT + b" is "SUPER + SHIFT + B".

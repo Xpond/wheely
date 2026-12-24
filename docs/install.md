@@ -1,8 +1,31 @@
 # Installing and reverting
 
-What `install.sh` and `revert.sh` change, how updates are handled, and why `sudo` is needed.
+What the plugin and the full install change, how updates are handled, and why the full install needs
+`sudo`.
 
-## Tested setup
+## As a plugin
+
+`omarchy plugin add https://github.com/Xpond/wheely --enable` puts this repository, about 95 MB with its
+history, in `~/.config/omarchy/plugins/xpo.wheel` and a line for it in `~/.config/omarchy/shell.json`.
+Everything it needs comes with Omarchy, except the optional packages in the [README](../README.md).
+
+It writes nothing to your Hyprland config. The wheel gives the running Hyprland its key, `SUPER+Z` or the
+one you saved, and again after each reload, replacing what was on that key. After
+`omarchy plugin remove xpo.wheel` the key works as before from the next `hyprctl reload` or login.
+
+On Omarchy's own shell it goes without what needs a patch: the blur behind the wheel, centered panels, going
+back from a panel with `Backspace`, `SUPER+W` closing the wheel, the lock screen's designs and the
+wallpaper's depth. Video previews use Qt's own choice of decoder, which can show black for a codec
+the GPU lacks.
+
+`omarchy plugin update xpo.wheel` updates it. The shell keeps running the old code until
+`omarchy restart shell`.
+
+Its `install.sh` upgrades it to the full install below. The checkout moves to
+`~/.local/share/wheely/checkout` first, since `omarchy plugin remove` would delete it along with
+everything the install points to. The key becomes `SUPER+A`, unless you saved one.
+
+## The full install: tested setup
 
 Made for Omarchy stable (4.6.2); `scripts/test-channels.sh` also runs the tests against rc and edge's
 current packages. Used only with Quickshell 0.3.2.r7, on one NVIDIA GPU and one monitor, without

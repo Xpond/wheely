@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict")
 const { read, method } = require("./qml.js")
-const { M, wheelSource, binding } = require("./wheel-source.js")
+const { M, wheelSource, binding, derive } = require("./wheel-source.js")
 
 // Trailing commas go, a comma inside a string stays, as in a picked file's path.
 assert.deepEqual(JSON.parse(JSON.stringify(M.parse('// note\n{ "file:/h/a, }.txt": 2, "q\\", ]": [1, 2,], "end\\\\": {"x": 1,}, }'))),
@@ -111,6 +111,15 @@ assert.equal(indexed.index.length, indexed.staticRows.length + indexed.settingRo
   "a facade without panels() fills search")
 console.log("ok: every panel the bar can open is searchable, on the ring or not")
 
+// The default ring draws the bar's panels that search has, so Power without a battery is no dead slice.
+indexed.shell = { panels: () => [{ id: "omarchy.audio", name: "Audio", source: "omarchy.audio" }] }
+rebuildIndex()
+Object.assign(indexed, { ringIds: null, panels: M.panels({ "omarchy.audio": true, "omarchy.power": true }) })
+derive(indexed, "ringKeys", "ring")
+assert.deepEqual(indexed.ring.map(r => r.label), ["Audio", "Clipboard"])
+assert.deepEqual(indexed.ringKeys, ["omarchy.audio", "omarchy.power", "omarchy.clipboard"], "a hidden slice lost its place")
+console.log("ok: the ring leaves out what the bar cannot open")
+
 {
   // History lists picks newest first in the results, a file by its path, and leaves out keys that name
   // nothing today and settings, which older wheels counted as picks; Del has no list to remove from, an
@@ -165,9 +174,10 @@ console.log("ok: every panel the bar can open is searchable, on the ring or not"
 }
 console.log("ok: submenus show what passes and list their own children, and descriptions search")
 
-const toolMenu = M.merge({ remove: { label: "Remove" } }, M.toolItems(["antigravity-cli", "npm:@kilocode/cli"]))
+const toolMenu = M.merge({ remove: { label: "Remove" } }, M.toolItems(["antigravity-cli", "npm:@kilocode/cli"], ""))
 assert.deepEqual(M.childrenOf(toolMenu, "remove.tool", M.NO_CONDITIONS).map(e => e.label + "|" + e.action),
   ["antigravity-cli|omarchy-launch-floating-terminal-with-presentation wheely-tool-remove 'antigravity-cli'",
    "@kilocode/cli|omarchy-launch-floating-terminal-with-presentation wheely-tool-remove 'npm:@kilocode/cli'"])
-assert.deepEqual(M.toolItems([]), {}, "no installed tools made an empty submenu")
+assert.match(M.toolItems(["agy"], "/plugin/bin/")["remove.tool.0"].action, / \/plugin\/bin\/wheely-tool-remove 'agy'$/)
+assert.deepEqual(M.toolItems([], ""), {}, "no installed tools made an empty submenu")
 console.log("ok: each installed Omarchy mise tool has a Remove row")

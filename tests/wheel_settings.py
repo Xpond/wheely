@@ -31,7 +31,13 @@ def check(wheel, base, env, run, block, line):
     names = json.loads(re.search(r"NAMES (\[.*\])", log)[1])
     assert len(names) == len(keys) and all(n and n.startswith("SUPER + ") for n in names), names
     binds = base / "names.lua"
-    binds.write_text("".join(f'hl.bind("{n}", hl.dsp.exec_cmd("true"))\n' for n in names))
+    # Beside them, what a plugin's wheel sends the running Hyprland in place of the installed block.
+    setup = run("hypr-setup", '''
+  Timer { interval: 1; running: true; onTriggered: {
+    console.log("SETUP " + MenuIndex.hyprSetup(MenuIndex.PLUGIN_SHORTCUT)); console.log("PASS"); Qt.quit() } }
+''')
+    binds.write_text("".join(f'hl.bind("{n}", hl.dsp.exec_cmd("true"))\n' for n in names)
+                     + re.search(r"SETUP (.*)", setup)[1] + "\n")
     verdict = subprocess.run(["Hyprland", "--verify-config", "-c", str(binds)], env=env,
                              capture_output=True, text=True, timeout=20).stdout
     assert verdict.rstrip().endswith("config ok"), verdict
@@ -45,7 +51,7 @@ def check(wheel, base, env, run, block, line):
     reload = re.sub(r"command: \[.*\]", 'command: ["sh", "-c", "cat $HOME/.config/omarchy/wheel-shortcut >> $HOME/reloads"]', reload)
     setting_file = block(wheel, r"  component SettingFile: FileView \{") + "\n"
     run("shortcut-save", '''
-  property string shortcut: "unset"
+  property var savedShortcut: null
   property int stage: 0
   QtObject { id: bindList; property bool running: false }
   function check(ok, message) { if (!ok) { console.error("FAIL", message); Qt.exit(1) } }
@@ -53,10 +59,10 @@ def check(wheel, base, env, run, block, line):
   Timer { interval: 150; running: true; repeat: true; onTriggered: {
     switch (root.stage++) {
     case 0:
-      root.check(root.shortcut === "SUPER + A", "a missing file is not SUPER + A: " + root.shortcut)
+      root.check(root.savedShortcut === "", "a missing file was not read as no saved key: " + root.savedShortcut)
       root.saveShortcut("SUPER + SHIFT + B"); break
     case 1:
-      root.check(root.shortcut === "SUPER + SHIFT + B" && bindList.running, "the bindings were not read again")
+      root.check(root.savedShortcut === "SUPER + SHIFT + B" && bindList.running, "the bindings were not read again")
       console.log("PASS"); Qt.quit()
     }
   } }

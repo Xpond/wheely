@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "xpo.wheel",
+  "name": "Wheely",
+  "version": "0.8.0",
+  "author": "Xpond",
+  "license": "MIT",
+  "description": "One key to find and open anything on your desktop: panels, apps, windows, files, settings, keybindings and themes",
+  "kinds": ["overlay", "menu"],
+  "keepLoaded": true,
+  "entryPoints": { "overlay": "plugins/xpo.wheel/Wheel.qml", "menu": "plugins/xpo.wheel/Wheel.qml" },
+  "standalone": true
+}

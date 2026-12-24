@@ -2,6 +2,7 @@
 
 Everything in the wheel is searchable: panels, the Omarchy menu, keybindings, apps,
 windows, themes, fonts, settings, files with `/`, and this manual. Just type.
+Added as a plugin, the wheel opens with `SUPER+Z` and shows none of what needs the full install.
 
 Type `help` in the wheel to search this manual: every row below is a search row.
 Add a word to narrow it, like `help files` or `help rename`. Enter on any row shows
@@ -13,7 +14,7 @@ a window, and Esc goes back. Backspace also goes back when the filter is empty.
 | Key | What it does |
 |---|---|
 | `SUPER+A` | open or close the wheel |
-| `SUPER+W` | close it and what it opened |
+| `SUPER+W` | close it and what it opened <!-- full install --> |
 | `↑` `↓` | jump to that compass point |
 | `←` `→` | step around the ring |
 | `Tab` `Shift+Tab` | step the ring, or the results |
@@ -127,10 +128,10 @@ Esc or Backspace with an empty filter returns from a setting.
 | Setting | What it does |
 |---|---|
 | Wheely shortcut | Enter, then a combo with SUPER |
-| Wallpaper pause | Enter, then a combo for Wheelie or Tidal |
+| Wallpaper pause | Enter, then a combo for Wheelie or Tidal <!-- full install --> |
 | Wheely ring | Enter to edit the ring |
-| Backdrop | Enter, then ←/→ for the blur |
-| Centered panels | Enter: centered or by the bar |
+| Backdrop | Enter, then ←/→ to dim more or less |
+| Centered panels | Enter: centered or by the bar <!-- full install --> |
 | Searched folders | more folders for / to search |
 | Skipped folders | folders / never searches |
 | Wheely history | your past picks |
@@ -153,5 +154,5 @@ Opened by the Wheely ring setting; every change is saved as it is made.
 
 | Where | What it does |
 |---|---|
-| Lockscreen Designs | pick a design |
-| `omarchy-shell lock preview` | try it without locking |
+| Lockscreen Designs | pick a design <!-- full install --> |
+| `omarchy-shell lock preview` | try it without locking <!-- full install --> |

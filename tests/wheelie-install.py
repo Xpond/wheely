@@ -21,10 +21,11 @@ with tempfile.TemporaryDirectory(prefix="wheelie-install-") as temp:
     source.mkdir()
     commands.mkdir()
     shutil.copy2(repo / "wheelie", source / "wheelie")
-    for folder in ("hooks", "backgrounds", "scene", "fastfetch"):
+    for shared in ("animated-theme", "animated-theme-hook"):
+        shutil.copy2(repo.parent / shared, root / shared)
+    for folder in ("backgrounds", "scene", "fastfetch"):
         (source / folder).mkdir()
     (root / "fastfetch-play").write_text("player")
-    shutil.copy2(repo / "hooks/wheelie-wallpaper", source / "hooks/wheelie-wallpaper")
     for name in ("colors.toml", "icons.theme", "preview.jpg", "backgrounds/00-wheelie-animated.jpg",
                  "backgrounds/static.jpg", "scene/wallpaper.qml", "scene/ambient-dust.vert.qsb",
                  "scene/ambient-dust.frag.qsb", "scene/ambient-dust.vert", "scene/ambient-dust.frag",
@@ -138,7 +139,7 @@ if name == "mv":
         home = root / ("home-" + theme)
         hook = home / ".config/omarchy/hooks/theme-set.d" / (theme + "-wallpaper")
         hook.parent.mkdir(parents=True)
-        shutil.copy2(repo.parent / theme / "hooks" / hook.name, hook)
+        shutil.copy2(repo.parent / "animated-theme-hook", hook)
         (home / ".local/state/omarchy/current").mkdir(parents=True)
         (home / ".local/state/omarchy/current/theme.name").write_text("other\n")
         folder, code = home / ".config/omarchy/themes" / theme, home / "data/wheely/themes" / theme

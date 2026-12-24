@@ -16,6 +16,8 @@ Item {
   id: root
 
   property var shell: null
+  // The folder of the helper that opens files, where it is not on PATH.
+  property string bin: ""
   readonly property string home: Quickshell.env("HOME")
   // The folders the wheel searches outside home, so its results open here too.
   property var folders: []

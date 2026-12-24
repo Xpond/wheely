@@ -1,19 +1,21 @@
 # wheely
 
-A radial launcher for [Omarchy](https://omarchy.org). `SUPER+A` puts your bar's panels on a
-ring; start typing to search for anything: apps, open windows, keybindings, the Omarchy menu,
-themes, fonts and files. It works alongside Omarchy's own menu and Walker, and any agent can
-search and launch through it too.
+Stop remembering where things are. Wheely is a radial launcher for [Omarchy](https://omarchy.org):
+one key puts your bar's panels on a ring; start typing to search for anything: apps, open windows,
+keybindings, the Omarchy menu, themes, fonts and files. It works alongside Omarchy's own menu and
+Walker, and any agent can search and launch through it too.
+
+```bash
+omarchy plugin add https://github.com/Xpond/wheely --enable
+```
+
+Then press `SUPER+Z` and type `help`. No `sudo`, and nothing of Omarchy's is changed.
 
 https://github.com/user-attachments/assets/ae1dd625-12f5-46b3-b646-ba1e9c9a67e1
 
 > **Early release.** Made for Omarchy stable (4.6), and its tests also run against rc and edge's
 > current packages. Used only with Quickshell 0.3.2.r7, one NVIDIA GPU and one monitor (a second
-> screen only as a virtual display), without fingerprint unlock. It patches Omarchy's shell files
-> with `sudo`, so `omarchy plugin add` cannot install it. It takes over `SUPER+A` and `SUPER+W`,
-> and `Ctrl+Space` while Tidal or Wheelie is the active theme. The lock screen is a work in
-> progress. Edge changed Omarchy's lock in r8178, so there wheely keeps Omarchy's own lock,
-> without the designs, and says so.
+> screen only as a virtual display), without fingerprint unlock.
 
 ## Features
 
@@ -21,18 +23,41 @@ https://github.com/user-attachments/assets/ae1dd625-12f5-46b3-b646-ba1e9c9a67e1
   `=` to calculate; type `help` for every keybind. [Guide](docs/wheel.md)
 - **Files**: a keyboard-driven file browser with previews and a right-click menu.
   [Guide](docs/files.md)
-- **Centered panels**: bar panels open centered over a blurred desktop.
-  [Guide](docs/centered-panels.md)
+- **Agents**: any agent can search and launch through the wheel, ranked as you would see it,
+  with the `find` and `launch` tools of `wheely-mcp` or the `wheely find` and `wheely launch`
+  commands. [Guide](docs/wheel.md#from-a-script-or-an-agent)
+
+The [full install](#the-full-install) adds:
+
+- **Centered panels**: bar panels open centered over a blurred desktop, and `Backspace` in one
+  goes back to the wheel. [Guide](docs/centered-panels.md)
 - **Lock screen**: six designs, picked in the wheel under Style › Lockscreen Designs.
   [Guide](docs/lockscreen.md)
 - **Wallpaper depth**: turned on in wheely settings, the wallpaper leans in 3D as the cursor
   crosses the desktop, lighting the dust around it, and glides with workspace switches.
   [Guide](docs/wallpaper.md)
-- **Agents**: any agent can search and launch through the wheel, ranked as you would see it,
-  with the `find` and `launch` tools of `wheely-mcp` (`claude mcp add wheely -- wheely-mcp`) or
-  the `wheely find` and `wheely launch` commands. [Guide](docs/wheel.md#from-a-script-or-an-agent)
 
-## Install
+## The plugin
+
+`SUPER+Z` is free in Omarchy; if you use it, the wheel takes it over until you pick another key: type
+`wheely settings` in the wheel. Update it with `omarchy plugin update xpo.wheel`, then
+`omarchy restart shell`. `omarchy plugin remove xpo.wheel` removes it.
+
+## The full install
+
+It patches Omarchy's shell files with `sudo`, and takes over `SUPER+A` and `SUPER+W`, and
+`Ctrl+Space` while Tidal or Wheelie is the active theme. The lock screen is a work in progress. Edge
+changed Omarchy's lock in r8178, so there wheely keeps Omarchy's own lock, without the designs, and
+says so.
+
+If you added the plugin, run its installer:
+
+```bash
+~/.config/omarchy/plugins/xpo.wheel/install.sh
+```
+
+That moves the plugin's checkout to `~/.local/share/wheely/checkout` and installs from there.
+Otherwise clone it yourself.
 
 Needs `jq`, `python3`, `git`, `hyprctl`, `sudo`, `fd`, `wl-copy`, `gio`, `xdg-open`,
 `xdg-mime` and `setsid`. Optional: Pygments (code colours), ImageMagick (image sizes),
@@ -51,7 +76,7 @@ to it; run `./revert.sh` before moving or deleting it.
 reports any conflict. What the install changes, and why it needs `sudo`:
 [docs/install.md](docs/install.md).
 
-## Uninstall
+### Uninstall
 
 ```bash
 ./revert.sh
