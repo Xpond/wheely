@@ -45,7 +45,7 @@ Run from your Omarchy session, `install.sh`:
 - links `plugins/` into `~/.config/omarchy/plugins/` and registers them in
   `~/.config/omarchy/shell.json`
 - appends a marked block (keybinds, layer rules, blur) to `~/.config/hypr/hyprland.lua`
-- links six helpers and a shell-launch wrapper directory into `~/.local/bin`
+- links eight helpers and a shell-launch wrapper directory into `~/.local/bin`
 - links the lock-screen designs in `lock/` and the wallpaper parallax in `background/` into
   `~/.local/share/wheely/`
 - patches nine shell files
@@ -70,7 +70,7 @@ native mpv, which Omarchy includes.
 
 ## Why sudo
 
-The eight patched files live in `/usr/share/omarchy/shell`, owned by the Omarchy package.
+The nine patched files live in `/usr/share/omarchy/shell`, owned by the Omarchy package.
 Copying them in (install) and restoring them (revert) are the only `sudo` calls, and each
 runs only when a file actually needs changing. Everything else stays in your home directory.
 The `shell.qml` patch sets two environment variables for the whole shell: a threaded render loop,
