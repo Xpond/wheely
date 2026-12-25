@@ -43,6 +43,10 @@ The [full install](#the-full-install) adds:
 `wheely settings` in the wheel. Update it with `omarchy plugin update xpo.wheel`, then
 `omarchy restart shell`. `omarchy plugin remove xpo.wheel` removes it.
 
+Omarchy clones the whole repository, so adding it downloads about 48 MB and takes 95 MB on disk. The
+plugin itself is 0.6 MB of that; most of the rest is images for the [themes](#themes), which it does
+not use.
+
 ## The full install
 
 It patches Omarchy's shell files with `sudo`, and takes over `SUPER+A` and `SUPER+W`, and
