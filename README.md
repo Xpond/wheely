@@ -97,7 +97,15 @@ The themes are installed separately and are [removed separately](docs/install.md
 Wheely comes with two Omarchy themes with animated wallpapers: [Tidal](themes/tidal/README.md),
 a light theme with a moving coast, and [Wheelie](themes/wheelie/README.md), a dark one with a
 rider in Omarchy colours holding a wheelie in a building sandstorm. Each installs on its own,
-with or without Wheely: `./themes/tidal/tidal install` or `./themes/wheelie/wheelie install`.
+with or without Wheely. Adding the plugin downloads both but installs neither; for that, run:
+
+```bash
+~/.config/omarchy/plugins/wheely/themes/tidal/tidal install
+~/.config/omarchy/plugins/wheely/themes/wheelie/wheelie install
+```
+
+They stay if you remove the plugin. From a clone, it is `./themes/tidal/tidal install` or
+`./themes/wheelie/wheelie install`.
 
 ## Bugs and contributing
 
