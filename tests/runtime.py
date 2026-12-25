@@ -13,6 +13,7 @@ from wheel_scans import check as check_wheel_scans
 from wheel_menu import check as check_wheel_menu
 from file_runtime import check as check_file_runtime
 from files_info import check as check_files_info
+from files_video import check as check_files_video
 from files_model import check as check_files_model
 from files_lifecycle import check as check_files_lifecycle
 from files_git_runtime import check as check_files_git
@@ -110,6 +111,7 @@ Scope {
     check_files_info(files, base, run, block)
     check_files_model(files, base, run, block)
     check_files_lifecycle(files, run, block, line)
+    check_files_video(repo, base, run)
     check_files_git(repo, files, base, run, block, line)
 
     # Every star shares one gradient, so a tint change costs three stops, not three per star.

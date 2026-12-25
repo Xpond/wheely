@@ -16,8 +16,9 @@ the same way, for its own backdrop only, unless you turned Omarchy's animations 
 
 On Omarchy's own shell it goes without what needs a patch: centered panels, going
 back from a panel with `Backspace`, `SUPER+W` closing the wheel, the lock screen's designs and the
-wallpaper's depth. Video previews use Qt's own choice of decoder, which can show black for a codec
-the GPU lacks.
+wallpaper's depth. Qt decodes video previews on the GPU there, which is slow to start on NVIDIA, so a
+video shows its first frame and plays once you rest on it, or on `Space`. It can stay on that frame for a
+codec the GPU lacks.
 
 `omarchy plugin update wheely` updates it. The shell keeps running the old code until
 `omarchy restart shell`.
