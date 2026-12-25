@@ -156,6 +156,7 @@ Item {
   property var menuItems: ({ flag: { label: "Flag", action: "f", when: "sleep 0.3; [[ -f ''' + str(flag) + ''' ]]" } })
   property string conditionText: ""
   FileView { id: flagFile; path: ''' + json.dumps(str(flag)) + '''; printErrors: false }
+  QtObject { id: stock; property var item: ({ pluginList: pluginList }) }
 ''' + conditions + reads + reread + "\n" + block(wheel, r"  function checking\(") + '''
   Component.onCompleted: root.checkConditions()
   Timer { interval: 900; running: true; onTriggered: {

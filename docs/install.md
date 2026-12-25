@@ -51,7 +51,7 @@ Run from your Omarchy session, `install.sh`:
 - patches nine shell files
 - installs a post-update hook, and restarts the shell
 
-A file or folder of your own where a plugin's link goes stops it before anything changes.
+A file or folder of your own where a plugin's link goes stops it, and nothing stays changed.
 Rerunning is safe, and `git pull && ./install.sh` updates it. Keep the checkout where it is:
 the hook, plugins and helpers point to it. Run `./revert.sh` before moving or deleting it.
 If it goes missing anyway, the lock screen still locks, without its design.
@@ -109,6 +109,9 @@ Your settings stay, so a reinstall starts where you left off:
 - your picks in `~/.local/state/omarchy/wheel-uses.json`
 - `[wheely] panels` and `[menu] scrim-alpha` in `~/.config/omarchy/shell.toml`. Omarchy's own
   menus keep using `scrim-alpha`, so delete that line to get the theme's back.
+
+The checkout stays too. One that began as the plugin is `~/.local/share/wheely/checkout`, about 95 MB:
+delete it when you are done with it, or before running the `install.sh` of a plugin you added again.
 
 ## Removing the themes
 

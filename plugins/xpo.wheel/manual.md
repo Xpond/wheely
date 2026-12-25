@@ -130,7 +130,7 @@ Esc or Backspace with an empty filter returns from a setting.
 | Wheely shortcut | Enter, then a combo with SUPER |
 | Wallpaper pause | Enter, then a combo for Wheelie or Tidal <!-- full install --> |
 | Wheely ring | Enter to edit the ring |
-| Backdrop | Enter, then ←/→ to dim more or less |
+| Backdrop | Enter, then ←/→ for the blur |
 | Centered panels | Enter: centered or by the bar <!-- full install --> |
 | Searched folders | more folders for / to search |
 | Skipped folders | folders / never searches |

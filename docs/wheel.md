@@ -73,7 +73,8 @@ Tools are what makes small models use it: Pi on Gemma 4 E4B searched the wheel f
 desktop requests with them, and for one of the four with only the skill below.
 
 Added as a plugin, neither command is on your `PATH`: use
-`~/.config/omarchy/plugins/wheely/bin/wheely-mcp`, and `wheely` beside it.
+`~/.config/omarchy/plugins/wheely/bin/wheely-mcp`, and `wheely` beside it. The full install puts both on
+your `PATH` and moves that folder, so register `wheely-mcp` again after upgrading.
 
 From a terminal, or an agent without MCP:
 

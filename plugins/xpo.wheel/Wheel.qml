@@ -20,13 +20,15 @@ Item {
   id: root
 
   property var shell: null
-  // Omarchy's own shell lacks the calls wheely's patches add, so there StockShell stands in for it.
-  onShellChanged: if (root.shell && !root.shell.closePeers) {
-    stock.active = true
-    stock.item.api = root.shell
+  // Omarchy's own shell lacks the calls wheely's patches add, so there StockShell stands in for it. Told by
+  // what our shell.qml puts behind them, as an update can leave the calls patched and that file not.
+  onShellChanged: if (root.shell && root.shell !== stock.item && !root.shell._closePeers) {
+    if (stock.item) stock.item.api = root.shell
+    else stock.setSource("StockShell.qml", { wheel: root, api: root.shell })
     root.shell = stock.item
   }
-  Loader { id: stock; active: false; sourceComponent: StockShell { wheel: root } }
+  // By name, so a full install without the Files plugin, which StockShell needs, still has a wheel.
+  Loader { id: stock }
   property var manifest: null
   // Added with `omarchy plugin add`, the plugin is this whole repository, and its helpers are not on PATH.
   readonly property bool standalone: !!root.manifest && root.manifest.standalone === true
@@ -78,7 +80,7 @@ Item {
   // A chosen ring is keys into search; otherwise it follows the bar. Either way a panel the bar cannot
   // open, as Power without a battery, is not in search and so not drawn.
   property var ringIds: null
-  readonly property var ring: MenuIndex.ringOf(root.index, root.ringKeys)
+  readonly property var ring: MenuIndex.ringOf(root.index, root.ringKeys, root.ringIds ? null : root.panels)
   // What the ring editor edits, by key: a slice hidden for now, by a condition or a row not loaded
   // yet, is not drawn but keeps its place.
   readonly property var ringKeys: root.ringIds || root.panels.map(MenuIndex.keyOf)
@@ -378,7 +380,7 @@ Item {
     name: "toggle"
     description: "Wheel"
     // Added on top of a full install, the plugin leaves the key to that wheel.
-    onPressed: if (root.shell && (!root.standalone || stock.active)) root.shell.toggle(root.pluginId, "{}")
+    onPressed: if (root.shell && (!root.standalone || stock.item)) root.shell.toggle(root.pluginId, "{}")
     onReleased: root.commit()
   }
   // Freeze the focused screen on open; pointer focus can otherwise move it.
@@ -461,6 +463,7 @@ Item {
   // Ctrl+T: the field and its results become a plain window; the ring, sky and fades stay behind.
   // Pressed again in the window, the wheel comes back holding the query.
   property bool windowed: false
+  readonly property alias pinnedWindow: pinned
   function popOut() {
     if (root.windowed) {
       const query = root.query, reading = root.reading
@@ -615,8 +618,8 @@ Item {
   // A toggle's label, a tick, the theme in use: the wheel reads them as it opens, so a find would answer as
   // of the last open. bin/wheely calls reread before a find, and finds once checking is "no".
   function checking() {
-    return [conditionScan, menuSettle, themeList, themeNow, fontList, fontNow, lockList, toolList, bindList]
-      .some(function (p) { return p.running }) ? "yes" : "no"
+    return [conditionScan, menuSettle, themeList, themeNow, fontList, fontNow, lockList, toolList, bindList,
+            stock.item?.pluginList].some(function (p) { return p?.running }) ? "yes" : "no"
   }
 
   // Persist each pick; shell shutdown has no reliable flush point. Opening a setting is no pick.
@@ -1068,6 +1071,7 @@ Item {
     if (!root.standalone) lockList.running = true
     toolList.running = true
     bindList.running = true
+    if (stock.item) stock.item.pluginList.running = true
   }
 
   // `omarchy theme list` and the rest, without the dispatcher's start-up on every open.

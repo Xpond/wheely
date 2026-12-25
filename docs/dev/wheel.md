@@ -181,7 +181,8 @@ that facade support; the installer rebases them when Omarchy updates.
 **Without the patches.** `omarchy plugin add` installs the whole repository as one plugin, through the
 `manifest.json` at its root, on Omarchy's own shell. The facade then lacks `closePeers`, `panels`,
 `claimPopout`, `releasePopout` and `panelSurfaceVisible`, so `onShellChanged` swaps in `StockShell.qml`,
-which has them, and nothing else in the wheel asks which shell it is on:
+which has them. It looks for what our `shell.qml` puts behind `closePeers`, as an update can leave the calls
+patched and that file not:
 
 - Other panels open with `omarchy-shell shell summon` and close with `hideAll`. That closes whatever the
   shell opened, the wheel included when a command opened it, so the shell lets go of the wheel first.
@@ -191,8 +192,8 @@ which has them, and nothing else in the wheel asks which shell it is on:
 - The key, the blur and the layer rules go to the running Hyprland with `hyprctl eval`, again on every
   `configreloaded`. Its Lua cannot list bindings, so the key is unbound first; its globals last until a
   reload, so one marks the rules as added. Without them Hyprland fades the backdrop in over 190 ms.
-- `omarchy plugin add` prints only the plugin's id, so a wheel with no picks saved sends a notification
-  naming its key.
+- `omarchy plugin add` prints only the plugin's id, so until a pick is saved the wheel sends a notification
+  naming its key each time the shell starts.
 
 The plugin's id is `wheely`, as Omarchy prints ids and people type them to update or remove it; the full
 install keeps `xpo.wheel` and `xpo.files`. The global shortcut is `xpo.wheel:toggle` in both, as its name is
@@ -594,7 +595,8 @@ widget to the bar adds it to the wheel. A machine that never edited its bar has 
 config, so Omarchy's shipped `shell.json` is read instead. Search does not follow the
 ring: each open asks the shell's facade for every bar widget the bar shows (Power hides
 without a battery, so it has no popout to open) and enabled third-party panel, so a panel
-is searchable with or without a disc, and the ring draws none that search lacks. A custom ring is a
+is searchable with or without a disc, and the ring draws none that search lacks,
+unless search has none of them: a replacement bar may not say what it can open. A custom ring is a
 list of the same keys picks are counted under, in `wheel.json` as `"slices"`, so it takes anything
 search finds except windows, files, answers and settings. A key that names nothing
 today is not drawn but keeps its place. The file is watched; the editor writes it back
@@ -615,6 +617,6 @@ An even ring is rotated so two slices land at 3 and 9 o'clock, flanking the
 field; an odd one is still evenly spaced but anchors north instead, and nothing
 sits beside the field.
 
-The catalogue is sized so the default lands even on a stock machine: the bar
+The catalogue is sized so the default lands even on a stock laptop: the bar
 Omarchy ships carries seven of these plus the clipboard overlay. Changing
 `PANELS` means re-checking that.

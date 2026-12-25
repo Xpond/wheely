@@ -582,8 +582,8 @@ focuses it. A file picked in the pinned search opens the browser inside that sea
 window as its `guest` instead. A window close cannot ask twice, so an unsaved edit
 brings the overlay back holding the edit.
 
-`bin/omarchy-open-path` is on `PATH` because a plugin directory is private to
-its owner. It routes by handler rather than calling `xdg-open` blindly:
+The full install puts `bin/omarchy-open-path` on `PATH` because a plugin directory is private to
+its owner; the plugin runs its own copy. It routes by handler rather than calling `xdg-open` blindly:
 on a typical Omarchy install `text/plain` resolves to `nvim.desktop`, and `xdg-open` launches that with
 no terminal attached, so nvim hangs invisibly and `Enter` looks like it did
 nothing.

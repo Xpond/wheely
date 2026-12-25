@@ -187,7 +187,8 @@ var EXTRAS = [
 
 // Searchable panels kept off the default ring so its count stays even.
 var SEARCH_PANELS = [
-  { plugin: "omarchy.weather", icon: "", label: "Weather" }
+  { plugin: "omarchy.weather", icon: "", label: "Weather" },
+  { plugin: "omarchy.elsewhen", icon: "󰇧", label: "Elsewhen" }
 ]
 
 // Clones keep their source's mark; unknown panels get a generic one. Panels
@@ -387,12 +388,13 @@ function pinnableByKey(index) {
   return byKey
 }
 
-// The ring's keys as the search rows they name, in order; a key that names nothing is dropped.
-function ringOf(index, keys) {
+// The ring's keys as the search rows they name, in order; a key that names nothing is dropped. With none of
+// the bar's panels in search, the default ring draws them all: a replacement bar may not say what it can open.
+function ringOf(index, keys, defaults) {
   var byKey = pinnableByKey(index)
   var out = []
   for (var j = 0; j < keys.length; j++) if (byKey[keys[j]]) out.push(byKey[keys[j]])
-  return out
+  return defaults && out.length <= OVERLAYS.length ? defaults : out
 }
 
 // A pick moves its key last, so the uses file reads oldest to newest and history needs no clock.
@@ -747,8 +749,8 @@ function hyprSetup(shortcut, blur) {
     + 'if not wheely then wheely = true '
     + (blur ? 'if hl.get_config("animations.enabled") and not hl.get_config("decoration.blur.enabled") then hl.window_rule({ match = { class = ".*" }, no_blur = true }) '
       + 'hl.config({ decoration = { blur = { enabled = true, size = 4, passes = 2 } } }) end '
-      + 'hl.layer_rule({ match = { namespace = "^omarchy-wheel-backdrop$" }, blur = true }) ' : '')
-    + 'hl.layer_rule({ match = { namespace = "^(omarchy-wheel|omarchy-wheel-backdrop|omarchy-files)$" }, '
+      + 'hl.layer_rule({ match = { namespace = "omarchy-panel-scrim" }, blur = true }) ' : '')
+    + 'hl.layer_rule({ match = { namespace = "^(omarchy-wheel|omarchy-panel-scrim|omarchy-files)$" }, '
     + 'no_anim = true, animation = "none" }) end'
 }
 

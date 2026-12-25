@@ -6,7 +6,7 @@ import qslog
 def check(repo, base, run):
     clip = base / "clip.mp4"
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=320x180:rate=10", "-t", "1",
-                    "-c:v", "mpeg4", str(clip)], check=True)
+                    "-aspect", "32:9", "-c:v", "mpeg4", str(clip)], check=True)
     source = (repo / "plugins/xpo.files/FilesVideo.qml").read_text()
     (base / "FilesVideo.qml").write_text(qslog.patch(source, "  id: root\n",
         "  id: root\n  readonly property alias testPlayer: player\n  readonly property alias testStill: still\n", exactly=True))
@@ -23,6 +23,7 @@ def check(repo, base, run):
     if (left.testStill.status !== Image.Ready && ++ticks < 25) return
     stop()
     check(String(left.testStill.source).startsWith("data:image/jpeg"), "no still came before the player")
+    check(left.testStill.implicitWidth === 640, "wide pixels were drawn square: " + left.testStill.implicitWidth)
     check(!started(left) && !started(asked), "the player started before the selection rested")
     asked.toggle()
     check(started(asked), "asking to play did not start the player")

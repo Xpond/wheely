@@ -118,6 +118,9 @@ Object.assign(indexed, { ringIds: null, panels: M.panels({ "omarchy.audio": true
 derive(indexed, "ringKeys", "ring")
 assert.deepEqual(indexed.ring.map(r => r.label), ["Audio", "Clipboard"])
 assert.deepEqual(indexed.ringKeys, ["omarchy.audio", "omarchy.power", "omarchy.clipboard"], "a hidden slice lost its place")
+indexed.shell = { panels: () => [] }
+rebuildIndex()
+assert.deepEqual(indexed.ring.map(r => r.label), ["Audio", "Power", "Clipboard"], "a bar that does not say what it opens emptied the ring")
 console.log("ok: the ring leaves out what the bar cannot open")
 
 {

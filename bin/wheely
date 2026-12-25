@@ -1,7 +1,7 @@
 #!/bin/bash
 # wheely find <words...> | wheely launch <key>: the wheel's search from a script or an agent.
 # See docs/wheel.md#from-a-script-or-an-agent. The words are joined into one query.
-id=xpo.wheel; [[ $0 != */plugins/wheely/bin/* ]] || id=wheely   # the wheel this copy came with
+id=xpo.wheel; [[ ! $0 -ef ~/.config/omarchy/plugins/wheely/bin/wheely ]] || id=wheely   # the wheel this copy came with
 call() { omarchy-shell shell call "$id" "$1" "$2"; }   # a call always carries one argument
 case ${1:-} in
   # The wheel reads toggles, ticks and the theme in use as it opens; a find has it read them again

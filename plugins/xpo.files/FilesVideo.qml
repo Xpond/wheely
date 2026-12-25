@@ -17,9 +17,8 @@ Rectangle {
   signal fullsize(string path, int position)
   color: "black"
 
-  readonly property bool ready: !root.priming && player.hasVideo && player.error === MediaPlayer.NoError
-    && player.mediaStatus !== MediaPlayer.LoadingMedia
-    && player.mediaStatus !== MediaPlayer.NoMedia
+  readonly property bool loaded: player.mediaStatus !== MediaPlayer.LoadingMedia && player.mediaStatus !== MediaPlayer.NoMedia
+  readonly property bool ready: !root.priming && root.loaded && player.hasVideo && player.error === MediaPlayer.NoError
 
   // The full install has Qt decode in software. Without it Qt starts the GPU's decoder for every video, which
   // on NVIDIA holds the whole shell up for 100 to 300 ms, so ffmpeg draws the first frame, and the player
@@ -28,7 +27,7 @@ Rectangle {
   Timer { interval: 1500; running: !root.rested; onTriggered: root.rested = true }
   FilesProcess { id: stiller; onFinished: output => still.source = output ? "data:image/jpeg;base64," + output : "" }
   Component.onCompleted: if (!root.rested)
-    stiller.start(["sh", "-c", 'ffmpeg -v error -threads 1 -i "$1" -frames:v 1 -vf "scale=min(1280\\,iw):-2'
+    stiller.start(["sh", "-c", 'ffmpeg -v error -threads 1 -i "$1" -frames:v 1 -vf "scale=iw*sar:ih,scale=min(1280\\,iw):-2'
                    + ':out_color_matrix=bt601:out_range=full" -c:v mjpeg -q:v 4 -f image2pipe - | base64 -w0', "sh", root.path])
 
   function toggle() {
@@ -94,7 +93,7 @@ Rectangle {
     horizontalAlignment: Text.AlignHCenter
     wrapMode: Text.Wrap
     text: player.error !== MediaPlayer.NoError ? "Cannot preview this video · Open in mpv"
-      : !root.priming && !player.hasVideo ? "No video track · Open in mpv"
+      : !root.priming && root.loaded && !player.hasVideo ? "No video track · Open in mpv"
       : !root.ready && still.status !== Image.Ready ? "Loading video…" : ""
     color: "white"
     font.family: Style.font.menuFamily

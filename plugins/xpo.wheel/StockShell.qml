@@ -17,14 +17,19 @@ Scope {
 
   required property var wheel
   // Omarchy's own PluginShellApi.
-  property var api: null
-  readonly property var appLibrary: stock.api ? stock.api.appLibrary : null
+  required property var api
+  readonly property var appLibrary: stock.api.appLibrary
 
   // Files is a plugin of its own only in the full install.
   Loader {
     id: files
     active: false
-    sourceComponent: Browser.Files { bin: stock.wheel.bin; wheelId: stock.wheel.pluginId }
+    sourceComponent: Browser.Files {
+      bin: stock.wheel.bin
+      wheelId: stock.wheel.pluginId
+      folders: stock.wheel.folders
+      pinnedWindow: stock.wheel.pinnedWindow
+    }
   }
   readonly property bool filesUp: !!files.item && files.item.opened
 
@@ -46,7 +51,6 @@ Scope {
   // the shell has let go of it first.
   function closePeers() {
     if (stock.wheel.opened) return { acted: false, clear: true }
-    pluginList.running = true
     stock.api.hide(stock.wheel.pluginId)
     Quickshell.execDetached(["omarchy-shell", "-q", "shell", "hideAll"])
     const acted = stock.filesUp
@@ -55,7 +59,9 @@ Scope {
     return { acted: acted, clear: !stock.filesUp }
   }
 
+  // The wheel re-reads the list as it opens. A shell too busy to answer leaves the last one.
   property var plugins: []
+  readonly property alias pluginList: pluginList
   // The bar hides these two without their hardware, and then they open nothing.
   function panels() {
     const battery = UPower.displayDevice && UPower.displayDevice.isPresent
@@ -67,7 +73,7 @@ Scope {
     id: pluginList
     running: true
     command: ["omarchy-shell", "shell", "listPlugins"]
-    stdout: StdioCollector { onStreamFinished: stock.plugins = MenuIndex.parse(text) }
+    stdout: StdioCollector { onStreamFinished: stock.plugins = MenuIndex.parse(text, stock.plugins) }
   }
 
   // The bar has no popout slot to give.
@@ -91,12 +97,13 @@ Scope {
       required property var modelData
       screen: modelData
       visible: stock.backdropShown
-      color: Commons.Color.menu.scrim
+      color: "transparent"
       exclusionMode: ExclusionMode.Ignore
       mask: Region {}
       anchors { top: true; bottom: true; left: true; right: true }
-      WlrLayershell.namespace: "omarchy-wheel-backdrop"
+      WlrLayershell.namespace: "omarchy-panel-scrim"
       WlrLayershell.layer: WlrLayer.Top
+      Rectangle { anchors.fill: parent; color: Commons.Color.menu.scrim }
     }
   }
 
@@ -110,7 +117,11 @@ Scope {
   }
   Connections {
     target: Hyprland
-    function onRawEvent(event) { if (event.name === "configreloaded" && stock.keyed) hyprSetup.running = true }
+    function onRawEvent(event) {
+      if (event.name === "configreloaded" && stock.keyed) hyprSetup.running = true
+      // The bar tells no plugin that one of its panels opened over the wheel.
+      if (event.name === "openlayer" && event.data === "omarchy-keyboard-panel" && stock.wheel.opened) stock.wheel.dismiss(true)
+    }
   }
   // `omarchy plugin add` prints only the plugin's id, so a new wheel says which key opens it.
   Process {
