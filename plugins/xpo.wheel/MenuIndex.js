@@ -739,11 +739,16 @@ function shortcutIn(raw, fallback) {
   return /^[A-Z0-9_][A-Z0-9_ +]*[A-Z0-9_]$/.test(saved) && saved.indexOf(" + ") >= 0 ? saved : fallback
 }
 
-// What config/hyprland.lua sets up in the full install: the wheel's key, and no fade of Hyprland's over its
-// own. The rule is added once per reload, which clears the flag with it.
-function hyprSetup(shortcut) {
+// What config/hyprland.lua sets up in the full install: the wheel's key, the blur behind it, and no fade of
+// Hyprland's over its own. The rules are added once per reload, which clears the flag with them. Blur stays
+// off with Omarchy's Animations Off, which it also uses where the CPU draws the desktop.
+function hyprSetup(shortcut, blur) {
   return 'hl.unbind("' + shortcut + '") hl.bind("' + shortcut + '", hl.dsp.global("xpo.wheel:toggle"), { description = "Wheel" }) '
-    + 'if not wheely then wheely = true hl.layer_rule({ match = { namespace = "^(omarchy-wheel|omarchy-wheel-backdrop|omarchy-files)$" }, '
+    + 'if not wheely then wheely = true '
+    + (blur ? 'if hl.get_config("animations.enabled") and not hl.get_config("decoration.blur.enabled") then hl.window_rule({ match = { class = ".*" }, no_blur = true }) '
+      + 'hl.config({ decoration = { blur = { enabled = true, size = 4, passes = 2 } } }) end '
+      + 'hl.layer_rule({ match = { namespace = "^omarchy-wheel-backdrop$" }, blur = true }) ' : '')
+    + 'hl.layer_rule({ match = { namespace = "^(omarchy-wheel|omarchy-wheel-backdrop|omarchy-files)$" }, '
     + 'no_anim = true, animation = "none" }) end'
 }
 

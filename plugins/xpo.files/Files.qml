@@ -18,6 +18,8 @@ Item {
   property var shell: null
   // The folder of the helper that opens files, where it is not on PATH.
   property string bin: ""
+  // The wheel that Backspace goes back to.
+  property string wheelId: "xpo.wheel"
   readonly property string home: Quickshell.env("HOME")
   // The folders the wheel searches outside home, so its results open here too.
   property var folders: []
@@ -517,7 +519,7 @@ Item {
   function toWheel() {
     if (root.host) { root.host.guest = null; return }
     Quickshell.execDetached(["omarchy-shell", "-q", "shell", "call",
-                             "xpo.wheel", "back", ""])
+                             root.wheelId, "back", ""])
   }
 
   // A move is the user's own choice, so a landing still on its way gives way to it. With nothing

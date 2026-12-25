@@ -6,19 +6,20 @@ What the plugin and the full install change, how updates are handled, and why th
 ## As a plugin
 
 `omarchy plugin add https://github.com/Xpond/wheely --enable` puts this repository, about 95 MB with its
-history, in `~/.config/omarchy/plugins/xpo.wheel` and a line for it in `~/.config/omarchy/shell.json`.
+history, in `~/.config/omarchy/plugins/wheely` and a line for it in `~/.config/omarchy/shell.json`.
 Everything it needs comes with Omarchy, except the optional packages in the [README](../README.md).
 
 It writes nothing to your Hyprland config. The wheel gives the running Hyprland its key, `SUPER+Z` or the
-one you saved, and again after each reload, replacing what was on that key. After
-`omarchy plugin remove xpo.wheel` the key works as before from the next `hyprctl reload` or login.
+one you saved, and again after each reload, replacing what was on that key. It turns on Hyprland's blur
+the same way, for its own backdrop only, unless you turned Omarchy's animations off. After
+`omarchy plugin remove wheely` the key and the blur are as they were from the next `hyprctl reload` or login.
 
-On Omarchy's own shell it goes without what needs a patch: the blur behind the wheel, centered panels, going
+On Omarchy's own shell it goes without what needs a patch: centered panels, going
 back from a panel with `Backspace`, `SUPER+W` closing the wheel, the lock screen's designs and the
 wallpaper's depth. Video previews use Qt's own choice of decoder, which can show black for a codec
 the GPU lacks.
 
-`omarchy plugin update xpo.wheel` updates it. The shell keeps running the old code until
+`omarchy plugin update wheely` updates it. The shell keeps running the old code until
 `omarchy restart shell`.
 
 Its `install.sh` upgrades it to the full install below. The checkout moves to

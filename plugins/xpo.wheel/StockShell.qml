@@ -24,7 +24,7 @@ Scope {
   Loader {
     id: files
     active: false
-    sourceComponent: Browser.Files { bin: stock.wheel.bin }
+    sourceComponent: Browser.Files { bin: stock.wheel.bin; wheelId: stock.wheel.pluginId }
   }
   readonly property bool filesUp: !!files.item && files.item.opened
 
@@ -74,8 +74,8 @@ Scope {
   function claimPopout(owner) {}
   function releasePopout(owner) {}
 
-  // The backdrop, as the patched bar draws it but unblurred. It is held past a close, so it stays
-  // up from the wheel to Files.
+  // The backdrop, as the patched bar draws it. It is held past a close, so it stays up from the
+  // wheel to Files.
   property bool wheelUp: false
   function panelSurfaceVisible(shown) { stock.wheelUp = shown }
   readonly property bool backdropWanted: stock.wheelUp || stock.filesUp
@@ -100,16 +100,21 @@ Scope {
     }
   }
 
-  // Added alone, the wheel has no block in hyprland.lua, so it gives the running Hyprland its key and
-  // layer rule, again after each reload, which forgets them.
+  // Added alone, the wheel has no block in hyprland.lua, so it gives the running Hyprland its key,
+  // blur and layer rules, again after each reload, which forgets them.
   readonly property bool keyed: stock.wheel.standalone && stock.wheel.savedShortcut !== null
   Process {
     id: hyprSetup
     running: stock.keyed
-    command: ["hyprctl", "eval", MenuIndex.hyprSetup(stock.wheel.shortcut)]
+    command: ["hyprctl", "eval", MenuIndex.hyprSetup(stock.wheel.shortcut, stock.wheel.backdrop > 0)]
   }
   Connections {
     target: Hyprland
     function onRawEvent(event) { if (event.name === "configreloaded" && stock.keyed) hyprSetup.running = true }
+  }
+  // `omarchy plugin add` prints only the plugin's id, so a new wheel says which key opens it.
+  Process {
+    running: stock.keyed && stock.wheel.unused
+    command: ["omarchy-notification-send", "-g", "󱥸", "Press " + stock.wheel.shortcut + " to open Wheely"]
   }
 }

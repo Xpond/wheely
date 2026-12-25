@@ -342,14 +342,15 @@ with tempfile.TemporaryDirectory(prefix="omarchy-install-") as temporary:
     assert fixture.run("revert.sh").returncode == 0 and fixture.all_stock()
     print("ok: edge's omarchy-dev is patched and reverted like a release")
 
-    # Upgrading `omarchy plugin add`: its checkout is where the wheel's link goes, so it moves out and installs from there.
+    # Upgrading `omarchy plugin add`: removing the plugin would delete its checkout, so it moves out and installs from there.
     fixture.publish(fixture.stock)
-    added, checkout = fixture.user / ".config/omarchy/plugins/xpo.wheel", asset_dir / "checkout"
+    added, checkout = fixture.user / ".config/omarchy/plugins/wheely", asset_dir / "checkout"
     elsewhere, fixture.repo = fixture.repo, added
     shutil.copytree(elsewhere, added)
     result = fixture.run()
     assert result.returncode == 0 and f"This checkout is now {checkout}" in result.stdout, result.stdout + result.stderr
-    assert added.resolve() == checkout / "plugins/xpo.wheel" and (checkout / ".git").is_dir()
+    assert not added.exists() and (checkout / ".git").is_dir()
+    assert (added.parent / "xpo.wheel").resolve() == checkout / "plugins/xpo.wheel"
     assert str(checkout) in hook.read_text() and all(fixture.installed(f) != fixture.stock[f] for f in fixture.files)
     verify(fixture.user, checkout)
     fixture.repo = checkout

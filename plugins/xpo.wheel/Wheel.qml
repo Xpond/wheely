@@ -186,6 +186,8 @@ Item {
   readonly property var appLibrary: root.shell ? root.shell.appLibrary : null
   property var index: []
   property var uses: ({})
+  // Nothing was ever picked, as when the wheel is new here.
+  property bool unused: false
   // A leading sigil selects one search source; the ring editor searches only what a ring holds.
   readonly property string mode: root.editingRing || root.listing || root.reading ? "" : MenuIndex.modeOf(root.query)
   readonly property string term: MenuIndex.termOf(root.query)
@@ -371,10 +373,12 @@ Item {
   property real originY: -1
   readonly property string pluginId: (manifest && manifest.id) || "xpo.wheel"
   GlobalShortcut {
-    appid: root.pluginId
+    // Fixed once made, which is before the shell injects the manifest, so it is not the plugin's own id.
+    appid: "xpo.wheel"
     name: "toggle"
     description: "Wheel"
-    onPressed: if (root.shell) root.shell.toggle(root.pluginId, "{}")
+    // Added on top of a full install, the plugin leaves the key to that wheel.
+    onPressed: if (root.shell && (!root.standalone || stock.active)) root.shell.toggle(root.pluginId, "{}")
     onReleased: root.commit()
   }
   // Freeze the focused screen on open; pointer focus can otherwise move it.
@@ -1158,7 +1162,7 @@ Item {
     atomicWrites: true
     printErrors: false
     onLoaded: root.uses = MenuIndex.parse(text())
-    onLoadFailed: root.uses = ({})
+    onLoadFailed: { root.uses = ({}); root.unused = true }
   }
 
   // A file the settings keep in ~/.config/omarchy, re-read on change, so a write keeps what another

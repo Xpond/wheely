@@ -154,6 +154,6 @@ try {
   validate(added)
 } finally { fs.rmSync(added, { recursive: true }) }
 const [whole, part] = ["manifest.json", "plugins/xpo.wheel/manifest.json"].map(f => JSON.parse(read(f)))
-assert.deepEqual([whole.id, whole.kinds, whole.keepLoaded, whole.standalone], [part.id, part.kinds, part.keepLoaded, true])
+assert.deepEqual([whole.id, whole.kinds, whole.keepLoaded, whole.standalone], ["wheely", part.kinds, part.keepLoaded, true])
 assert.equal(part.standalone, undefined, "the full install's wheel took itself for a plugin alone")
 console.log("ok: xpo plugins use narrow facades and menus control only UI plugins")

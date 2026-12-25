@@ -25,6 +25,7 @@ def check(repo, wheel, base, run, block):
 import "Probe.js" as Probe
 Item {
   property string bin: ""
+  property string wheelId: ""
   property bool opened: false
   property bool dirty: false
   property string payload: ""
@@ -33,7 +34,7 @@ Item {
 }
 ''')
     plugins = [
-        {"id": "xpo.wheel", "name": "Wheely", "kinds": ["overlay", "menu"], "enabled": True, "firstParty": False},
+        {"id": "wheely", "name": "Wheely", "kinds": ["overlay", "menu"], "enabled": True, "firstParty": False},
         {"id": "omarchy.network", "name": "Network", "kinds": ["bar-widget"], "enabled": True, "firstParty": True},
         {"id": "omarchy.audio", "name": "Audio", "kinds": ["bar-widget"], "enabled": False, "firstParty": True},
         {"id": "omarchy.menu", "name": "Menu", "kinds": ["menu"], "enabled": True, "firstParty": True},
@@ -43,7 +44,7 @@ Item {
         {"id": "third.off", "name": "Off", "kinds": ["panel"], "enabled": False, "firstParty": False}]
     stubs, calls = folder / "bin", folder / "calls"
     stubs.mkdir()
-    for name in ("omarchy-shell", "hyprctl"):
+    for name in ("omarchy-shell", "hyprctl", "omarchy-notification-send"):
         (stubs / name).write_text(f'''#!/bin/bash
 echo "{name} $*" >> {calls}
 [[ "$*" == "shell listPlugins" ]] && cat <<'EOF'
@@ -59,9 +60,11 @@ exit 0
   function check(ok, message) { if (!ok) failures = failures.concat([message]) }
 
   // What the wheel gives its stand-in, and the wheel's own hook that puts it in the shell's place.
-  readonly property string pluginId: "xpo.wheel"
+  readonly property string pluginId: "wheely"
   property bool standalone: true
   property var savedShortcut: null
+  property bool unused: true
+  readonly property int backdrop: 50
   readonly property string shortcut: "SUPER + Z"
   readonly property string bin: "/checkout/bin/"
   property bool opened: false
@@ -74,7 +77,7 @@ exit 0
 
   PluginShellApi {
     id: api
-    pluginId: "xpo.wheel"
+    pluginId: "wheely"
     appLibrary: ({ apps: true })
     _hide: function (id) { root.hidden = root.hidden.concat([id]); return true }
   }
@@ -87,17 +90,17 @@ exit 0
 
     // Opening closes the rest: the shell lets go of the wheel first, or hideAll would take it too.
     shell.panelSurfaceVisible(true)
-    shell.toggle("xpo.wheel", "{}")
-    check(root.opened && String(root.hidden) === "xpo.wheel", "the wheel did not open, or the shell still held it")
+    shell.toggle("wheely", "{}")
+    check(root.opened && String(root.hidden) === "wheely", "the wheel did not open, or the shell still held it")
     check(shell.closePeers().clear && root.hidden.length === 1, "a wheel already up closed the panels again")
-    shell.toggle("xpo.wheel", "{}")
+    shell.toggle("wheely", "{}")
     check(!root.opened, "a second press did not close the wheel")
 
     // Files comes along, on the one backdrop, and an unsaved edit in it keeps the wheel shut.
     shell.panelSurfaceVisible(false)
     shell.summon("xpo.files", "{\\"dir\\":\\"/tmp\\"}")
     const files = Probe.files
-    check(files.opened && files.payload === "{\\"dir\\":\\"/tmp\\"}" && files.bin === "/checkout/bin/", "Files did not open with its path and helpers")
+    check(files.opened && files.payload === "{\\"dir\\":\\"/tmp\\"}" && files.bin === "/checkout/bin/" && files.wheelId === "wheely", "Files did not open with its path, helpers and wheel")
     check(shell.isPluginOpen("xpo.files") && !shell.isPluginOpen("omarchy.network"), "the return from Files is lost")
     files.dirty = true
     root.open()
@@ -118,7 +121,9 @@ exit 0
         expected=(r"quickshell\.service\.upower: Could not connect", r"quickshell\.(dbus|bluetooth)"))
     log = calls.read_text().splitlines()
     assert log.count("omarchy-shell -q shell summon omarchy.network {}") == 1, log
-    assert "omarchy-shell -q shell hideAll" in log and not any("shell summon xpo" in c or "shell toggle" in c for c in log), log
+    assert "omarchy-shell -q shell hideAll" in log and not any("shell summon xpo" in c or "shell summon wheely" in c or "shell toggle" in c for c in log), log
     keyed = [c for c in log if c.startswith("hyprctl")]
-    assert len(keyed) == 1 and keyed[0].startswith('hyprctl eval hl.unbind("SUPER + Z") hl.bind("SUPER + Z"'), log
-    print("ok: over Omarchy's own API the wheel opens panels by command, brings Files along, and binds its key once")
+    assert len(keyed) == 1 and keyed[0].startswith('hyprctl eval hl.unbind("SUPER + Z") hl.bind("SUPER + Z", hl.dsp.global("xpo.wheel:toggle")'), log
+    assert "blur = true" in keyed[0], keyed
+    assert [c for c in log if "notification" in c] == ["omarchy-notification-send -g 󱥸 Press SUPER + Z to open Wheely"], log
+    print("ok: over Omarchy's own API the wheel opens panels by command, brings Files along, binds its key once, and names it when new")

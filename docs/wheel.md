@@ -73,7 +73,7 @@ Tools are what makes small models use it: Pi on Gemma 4 E4B searched the wheel f
 desktop requests with them, and for one of the four with only the skill below.
 
 Added as a plugin, neither command is on your `PATH`: use
-`~/.config/omarchy/plugins/xpo.wheel/bin/wheely-mcp`, and `wheely` beside it.
+`~/.config/omarchy/plugins/wheely/bin/wheely-mcp`, and `wheely` beside it.
 
 From a terminal, or an agent without MCP:
 
@@ -83,7 +83,8 @@ wheely find stay awake
 wheely launch 'trigger.toggle.idle-lock-on'   # ok, or none
 ```
 
-`wheely` calls `omarchy-shell shell call xpo.wheel find|launch`, joining its words into one query.
+`wheely` calls `omarchy-shell shell call xpo.wheel find|launch` (`wheely` in place of `xpo.wheel` for the
+plugin), joining its words into one query.
 A find first has the wheel read its toggles, ticks and theme again, as opening it does, so one
 switched by a key or a script reads right; that takes up to about 3 s.
 The `wheely` skill teaches an agent both commands. The installer links it beside Omarchy's own
@@ -113,7 +114,7 @@ Type `wheely settings`; `Enter` changes one without closing the wheel.
 | Wheely shortcut | the key that opens the wheel; must include SUPER |
 | Wallpaper pause (full install) | the key that pauses Wheelie's or Tidal's animation |
 | Wheely ring | edit which slices the ring shows (below) |
-| Backdrop | how much the backdrop dims the desktop; the full install blurs it too |
+| Backdrop | how much the backdrop blurs and dims the desktop |
 | Centered panels (full install) | bar panels centered over the backdrop, or beside their widget |
 | Wallpaper depth (full install) | the wallpaper moves in 3D with the cursor and workspace switches; the first time, it says what it downloads |
 | Searched folders | more folders for `/` to search |

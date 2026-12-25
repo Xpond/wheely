@@ -188,9 +188,15 @@ which has them, and nothing else in the wheel asks which shell it is on:
 - Files is not a plugin of its own there, so StockShell loads it, and draws one backdrop for both.
 - The panel list is `listPlugins`, which does not say whether a third-party bar widget has a panel, so of
   those only clones of Omarchy's own are listed.
-- The key and a layer rule go to the running Hyprland with `hyprctl eval`, again on every `configreloaded`.
-  Its Lua cannot list bindings, so the key is unbound first; its globals last until a reload, so one
-  marks the rule as added. Without the rule Hyprland fades the backdrop in over 190 ms.
+- The key, the blur and the layer rules go to the running Hyprland with `hyprctl eval`, again on every
+  `configreloaded`. Its Lua cannot list bindings, so the key is unbound first; its globals last until a
+  reload, so one marks the rules as added. Without them Hyprland fades the backdrop in over 190 ms.
+- `omarchy plugin add` prints only the plugin's id, so a wheel with no picks saved sends a notification
+  naming its key.
+
+The plugin's id is `wheely`, as Omarchy prints ids and people type them to update or remove it; the full
+install keeps `xpo.wheel` and `xpo.files`. The global shortcut is `xpo.wheel:toggle` in both, as its name is
+fixed before the shell injects the manifest. A plugin added on top of a full install ignores it.
 
 `standalone`, which only the root manifest has, tells the plugin from the full install: it sets the default
 key, finds the helpers in the checkout's `bin/`, and hides the settings that need a patch and the

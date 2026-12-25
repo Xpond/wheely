@@ -40,8 +40,9 @@ The [full install](#the-full-install) adds:
 ## The plugin
 
 `SUPER+Z` is free in Omarchy; if you use it, the wheel takes it over until you pick another key: type
-`wheely settings` in the wheel. Update it with `omarchy plugin update xpo.wheel`, then
-`omarchy restart shell`. `omarchy plugin remove xpo.wheel` removes it.
+`wheely settings` in the wheel. Update it with `omarchy plugin update wheely`, then
+`omarchy restart shell`. `omarchy plugin remove wheely` removes it. The full install already includes it,
+so don't add both.
 
 Omarchy clones the whole repository, so adding it downloads about 48 MB and takes 95 MB on disk. The
 plugin itself is 0.6 MB of that; most of the rest is images for the [themes](#themes), which it does
@@ -57,7 +58,7 @@ says so.
 If you added the plugin, run its installer:
 
 ```bash
-~/.config/omarchy/plugins/xpo.wheel/install.sh
+~/.config/omarchy/plugins/wheely/install.sh
 ```
 
 That moves the plugin's checkout to `~/.local/share/wheely/checkout` and installs from there.

@@ -33,21 +33,22 @@ if [[ -n $PACKAGE_DB && $VERSION != dev-* ]] && (( $(vercmp "$VERSION" "$BASE") 
   alert "wheely needs Omarchy $BASE or newer; this is $VERSION"; exit 1
 fi
 
-# `omarchy plugin add` put this checkout where the wheel's link goes, and `omarchy plugin remove` would
-# delete it there with everything the install points to, so it moves out first.
-added=~/.config/omarchy/plugins/xpo.wheel
+# `omarchy plugin remove` would delete a checkout that `omarchy plugin add` made, with everything the
+# install points to, so it moves out first.
+added=~/.config/omarchy/plugins/wheely
 checkout=~/.local/share/wheely/checkout
 if [[ ! -L $added && $REPO -ef $added ]]; then
   [[ ! -e $checkout ]] || { alert "Not installed: $checkout is an earlier checkout" "Remove it, then rerun install.sh."; exit 1; }
   # Off first, or the running wheel would bind its own key again when Hyprland reloads below.
-  omarchy plugin disable xpo.wheel >/dev/null 2>&1
+  omarchy plugin disable wheely >/dev/null 2>&1
   mkdir -p "${checkout%/*}" && mv "$REPO" "$checkout" || { alert "Could not move this checkout to $checkout"; exit 1; }
   REPO=$checkout
   echo "This checkout is now $REPO: update it there with git pull && ./install.sh"
 fi
 
-# A file or folder of the user's in a plugin's place would get our link nested inside it.
-for p in "$REPO"/plugins/*/; do
+# A file or folder of the user's in a plugin's place would get our link nested inside it, and the wheel
+# added as a plugin would be a second one.
+for p in "$REPO"/plugins/*/ wheely; do
   dest=~/.config/omarchy/plugins/$(basename "$p")
   if [[ -e $dest && ! -L $dest ]]; then
     alert "Not installed: $dest is not wheely's link" \

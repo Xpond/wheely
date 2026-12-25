@@ -34,7 +34,8 @@ def check(wheel, base, env, run, block, line):
     # Beside them, what a plugin's wheel sends the running Hyprland in place of the installed block.
     setup = run("hypr-setup", '''
   Timer { interval: 1; running: true; onTriggered: {
-    console.log("SETUP " + MenuIndex.hyprSetup(MenuIndex.PLUGIN_SHORTCUT)); console.log("PASS"); Qt.quit() } }
+    console.log("SETUP " + MenuIndex.hyprSetup(MenuIndex.PLUGIN_SHORTCUT, true) + " wheely = nil "
+      + MenuIndex.hyprSetup(MenuIndex.PLUGIN_SHORTCUT, false)); console.log("PASS"); Qt.quit() } }
 ''')
     binds.write_text("".join(f'hl.bind("{n}", hl.dsp.exec_cmd("true"))\n' for n in names)
                      + re.search(r"SETUP (.*)", setup)[1] + "\n")
