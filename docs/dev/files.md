@@ -97,6 +97,13 @@ older cards) and shows black, so an `Env` pragma in the shell's `shell.qml` sets
 first preview, loading CUDA and VAAPI for good (about 330 ms and 130 MiB in a bare
 player).
 
+The plugin has no such patch, and there Qt starts the GPU's decoder anew for every video. On
+NVIDIA that holds the whole shell up: tapping through 1080p clips, the selection followed a
+tap 66 to 167 ms late, against 13 to 22 ms in the full install, and the next picture took
+258 ms against 30. So without the variable `FilesVideo` has ffmpeg draw the first frame
+(about 100 ms, in its own process) and starts the player after 1.5 s at rest, or on `Space`.
+The selection then follows in about 6 ms, except for a tap that lands just as a player starts.
+
 **The diff view** (`Ctrl+D`) shows staged and unstaged changes against `HEAD` in the
 highlighter's One Dark. git's header goes, each `@@` becomes a `⋯` break, and instead
 of git's removed-block-then-added-block each old line sits above its most alike new
@@ -575,8 +582,8 @@ focuses it. A file picked in the pinned search opens the browser inside that sea
 window as its `guest` instead. A window close cannot ask twice, so an unsaved edit
 brings the overlay back holding the edit.
 
-`bin/omarchy-open-path` is on `PATH` because a plugin directory is private to
-its owner. It routes by handler rather than calling `xdg-open` blindly:
+The full install puts `bin/omarchy-open-path` on `PATH` because a plugin directory is private to
+its owner; the plugin runs its own copy. It routes by handler rather than calling `xdg-open` blindly:
 on a typical Omarchy install `text/plain` resolves to `nvim.desktop`, and `xdg-open` launches that with
 no terminal attached, so nvim hangs invisibly and `Enter` looks like it did
 nothing.

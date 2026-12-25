@@ -342,6 +342,39 @@ with tempfile.TemporaryDirectory(prefix="omarchy-install-") as temporary:
     assert fixture.run("revert.sh").returncode == 0 and fixture.all_stock()
     print("ok: edge's omarchy-dev is patched and reverted like a release")
 
+    # Upgrading `omarchy plugin add`: removing the plugin would delete its checkout, so it moves out and installs from there.
+    fixture.publish(fixture.stock)
+    added, checkout = fixture.user / ".config/omarchy/plugins/wheely", asset_dir / "checkout"
+    elsewhere, fixture.repo = fixture.repo, added
+    shutil.copytree(elsewhere, added)
+    (added.parent / "xpo.files").mkdir()   # the user's own stops it, and then the plugin goes back
+    result = fixture.run()
+    assert result.returncode == 1 and "xpo.files is not wheely's link" in result.stderr and "Put the plugin back" in result.stdout, result.stderr
+    assert (added / "install.sh").exists() and (fixture.user / "plugin-calls").read_text() == "disable wheely\nenable wheely\n"
+    (added.parent / "xpo.files").rmdir()
+    result = fixture.run()
+    assert result.returncode == 0 and f"This checkout is now {checkout}" in result.stdout, result.stdout + result.stderr
+    assert not added.exists() and (checkout / ".git").is_dir()
+    assert (added.parent / "xpo.wheel").resolve() == checkout / "plugins/xpo.wheel"
+    assert str(checkout) in hook.read_text() and all(fixture.installed(f) != fixture.stock[f] for f in fixture.files)
+    verify(fixture.user, checkout)
+    fixture.repo = checkout
+    result = fixture.run()
+    assert result.returncode == 0 and "is now" not in result.stdout, "a rerun moved the checkout again"
+    assert fixture.run("revert.sh").returncode == 0 and fixture.all_stock() and (checkout / "install.sh").exists()
+    # Added again after that, the first checkout is the user's to remove. Beside a full install, the plugin stops no update.
+    shutil.copytree(elsewhere, added)
+    fixture.repo = added
+    result = fixture.run()
+    assert result.returncode == 1 and "an earlier checkout" in result.stderr and (added / "install.sh").exists(), result.stderr
+    fixture.repo = elsewhere
+    assert fixture.run().returncode == 0 and (added / "install.sh").exists()
+    assert fixture.run("revert.sh").returncode == 0 and fixture.all_stock()
+    shutil.rmtree(added)
+    shutil.rmtree(checkout)
+    asset_dir.rmdir()
+    print("ok: a plugin's own install.sh moves its checkout out of the plugins folder and installs from there")
+
     # A missing command is named before anything changes.
     fixture.publish(fixture.stock)
     bare = fixture.base / "bin-without-fd"

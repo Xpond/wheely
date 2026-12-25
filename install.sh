@@ -33,6 +33,21 @@ if [[ -n $PACKAGE_DB && $VERSION != dev-* ]] && (( $(vercmp "$VERSION" "$BASE") 
   alert "wheely needs Omarchy $BASE or newer; this is $VERSION"; exit 1
 fi
 
+# `omarchy plugin remove` would delete a checkout that `omarchy plugin add` made, with everything the
+# install points to, so it moves out first.
+added=~/.config/omarchy/plugins/wheely
+checkout=~/.local/share/wheely/checkout
+if [[ ! -L $added && $REPO -ef $added ]]; then
+  [[ ! -e $checkout ]] || { alert "Not installed: $checkout is an earlier checkout" "Remove it, then rerun install.sh."; exit 1; }
+  # Off first, or the running wheel would bind its own key again when Hyprland reloads below.
+  omarchy plugin disable wheely >/dev/null 2>&1
+  mkdir -p "${checkout%/*}" && mv "$REPO" "$checkout" || { alert "Could not move this checkout to $checkout"; exit 1; }
+  REPO=$checkout
+  # A stop before its links are in puts the plugin back.
+  trap 'mv "$checkout" "$added" && omarchy plugin enable wheely && echo "Put the plugin back in $added"' EXIT
+  echo "This checkout is now $REPO: update it there with git pull && ./install.sh"
+fi
+
 # A file or folder of the user's in a plugin's place would get our link nested inside it.
 for p in "$REPO"/plugins/*/; do
   dest=~/.config/omarchy/plugins/$(basename "$p")
@@ -60,6 +75,7 @@ replaced=""
   select(.modmask == 64 and .key == "A" and .description != "Wheel") | (.description | select(. != "")) // .arg) // empty' 2>/dev/null)
 python3 "$REPO/scripts/user-config.py" install ~/.config/hypr/hyprland.lua "$STATE" ~/.local/bin ||
   { alert "Could not update the Hyprland configuration"; exit 1; }
+trap - EXIT
 mkdir -p ~/.config/omarchy/plugins ~/.local/bin || exit 1
 if [[ ! -e $CONF ]]; then
   cp "${OMARCHY_PATH:-/usr/share/omarchy}/config/omarchy/shell.json" "$CONF" || exit 1

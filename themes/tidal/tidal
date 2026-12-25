@@ -1,1 +1,3 @@
-../animated-theme
+#!/usr/bin/env bash
+# The shared command under this theme's name. Not a link: `omarchy plugin add` refuses a repository with one.
+source "$(dirname -- "$(realpath -- "$0")")/../animated-theme"

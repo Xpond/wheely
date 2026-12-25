@@ -40,7 +40,6 @@ const shift = 1 << 25, ctrl = 1 << 26
   const disk = { raw: '{ "other": 1 }', text() { return this.raw }, setText(raw) { this.raw = raw; saved.push(raw) } }
   const ed = { opened: true, index, ringIds: null, selected: 0, query: "fire", path: ["system"], editingRing: false, resetAsked: true,
     panels: M.panels({ "omarchy.audio": true, "omarchy.network": true }),
-    get ring() { return this.ringIds ? M.ringOf(this.index, this.ringIds) : this.panels },
     get slices() { return this.ring }, get sliceCount() { return this.ring.length },
     select(i) { this.selected = i }, enter(node) { this.path = []; this.query = ""; this.selected = -1 },
     countUse() { throw new Error("adding to the ring counted a pick") },
@@ -48,7 +47,7 @@ const shift = 1 << 25, ctrl = 1 << 26
   const scope = { root: ed, ringFile: disk, MenuIndex: M, unmap: { running: false } }
   for (const name of ["edit", "run", "pin", "unpin", "moveSlice", "resetRing", "saveRing"])
     ed[name] = method(wheelSource, name, scope)
-  derive(ed, "ringKeys")
+  derive(ed, "ringKeys", "ring")
   const ring = () => ed.ring.map(M.keyOf).join(" ") + " @" + ed.selected
   const written = () => JSON.parse(saved.at(-1))
 

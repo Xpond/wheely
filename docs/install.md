@@ -1,8 +1,33 @@
 # Installing and reverting
 
-What `install.sh` and `revert.sh` change, how updates are handled, and why `sudo` is needed.
+What the plugin and the full install change, how updates are handled, and why the full install needs
+`sudo`.
 
-## Tested setup
+## As a plugin
+
+`omarchy plugin add https://github.com/Xpond/wheely --enable` puts this repository, about 95 MB with its
+history, in `~/.config/omarchy/plugins/wheely` and a line for it in `~/.config/omarchy/shell.json`.
+Everything it needs comes with Omarchy, except the optional packages in the [README](../README.md).
+
+It writes nothing to your Hyprland config. The wheel gives the running Hyprland its key, `SUPER+Z` or the
+one you saved, and again after each reload, replacing what was on that key. It turns on Hyprland's blur
+the same way, for its own backdrop only, unless you turned Omarchy's animations off. After
+`omarchy plugin remove wheely` the key and the blur are as they were from the next `hyprctl reload` or login.
+
+On Omarchy's own shell it goes without what needs a patch: centered panels, going
+back from a panel with `Backspace`, `SUPER+W` closing the wheel, the lock screen's designs and the
+wallpaper's depth. Qt decodes video previews on the GPU there, which is slow to start on NVIDIA, so a
+video shows its first frame and plays once you rest on it, or on `Space`. It can stay on that frame for a
+codec the GPU lacks.
+
+`omarchy plugin update wheely` updates it. The shell keeps running the old code until
+`omarchy restart shell`.
+
+Its `install.sh` upgrades it to the full install below. The checkout moves to
+`~/.local/share/wheely/checkout` first, since `omarchy plugin remove` would delete it along with
+everything the install points to. The key becomes `SUPER+A`, unless you saved one.
+
+## The full install: tested setup
 
 Made for Omarchy stable (4.6.2); `scripts/test-channels.sh` also runs the tests against rc and edge's
 current packages. Used only with Quickshell 0.3.2.r7, on one NVIDIA GPU and one monitor, without
@@ -20,13 +45,13 @@ Run from your Omarchy session, `install.sh`:
 - links `plugins/` into `~/.config/omarchy/plugins/` and registers them in
   `~/.config/omarchy/shell.json`
 - appends a marked block (keybinds, layer rules, blur) to `~/.config/hypr/hyprland.lua`
-- links six helpers and a shell-launch wrapper directory into `~/.local/bin`
+- links eight helpers and a shell-launch wrapper directory into `~/.local/bin`
 - links the lock-screen designs in `lock/` and the wallpaper parallax in `background/` into
   `~/.local/share/wheely/`
 - patches nine shell files
 - installs a post-update hook, and restarts the shell
 
-A file or folder of your own where a plugin's link goes stops it before anything changes.
+A file or folder of your own where a plugin's link goes stops it, and nothing stays changed.
 Rerunning is safe, and `git pull && ./install.sh` updates it. Keep the checkout where it is:
 the hook, plugins and helpers point to it. Run `./revert.sh` before moving or deleting it.
 If it goes missing anyway, the lock screen still locks, without its design.
@@ -45,7 +70,7 @@ native mpv, which Omarchy includes.
 
 ## Why sudo
 
-The eight patched files live in `/usr/share/omarchy/shell`, owned by the Omarchy package.
+The nine patched files live in `/usr/share/omarchy/shell`, owned by the Omarchy package.
 Copying them in (install) and restoring them (revert) are the only `sudo` calls, and each
 runs only when a file actually needs changing. Everything else stays in your home directory.
 The `shell.qml` patch sets two environment variables for the whole shell: a threaded render loop,
@@ -84,6 +109,9 @@ Your settings stay, so a reinstall starts where you left off:
 - your picks in `~/.local/state/omarchy/wheel-uses.json`
 - `[wheely] panels` and `[menu] scrim-alpha` in `~/.config/omarchy/shell.toml`. Omarchy's own
   menus keep using `scrim-alpha`, so delete that line to get the theme's back.
+
+The checkout stays too. One that began as the plugin is `~/.local/share/wheely/checkout`, about 95 MB:
+delete it when you are done with it, or before running the `install.sh` of a plugin you added again.
 
 ## Removing the themes
 

@@ -34,7 +34,7 @@ Scope {
   function check(ok, message) { if (!ok) throw new Error("FAIL " + message) }
   QtObject {
     id: wheel
-    property var manualRows: MenuIndex.manualRows(''' + repr((plugin / "manual.md").read_text()) + ''')
+    property var manualRows: MenuIndex.manualRows(''' + repr((plugin / "manual.md").read_text()) + ''', MenuIndex.SHORTCUT, false)
     property string query: ""
     property bool manualRead: true
     property bool reading: true

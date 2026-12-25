@@ -75,6 +75,7 @@ esac''',
             "sleep": "exit 0",
             "mv": '[[ "${CHECK_FAIL:-}" == mv && "$*" == *shell.json* ]] && exit 1\nexec /usr/bin/mv "$@"',
             "omarchy": '''[[ "$1 $2" == "restart shell" ]] && echo restart >> "$HOME/restarts"
+[[ $1 == plugin ]] && echo "$2 $3" >> "$HOME/plugin-calls"
 if [[ "$1 $2" == "hook install" ]]; then
   [[ "${CHECK_FAIL:-}" == hook ]] && exit 1
   dest="$HOME/.config/omarchy/hooks/post-update.d"

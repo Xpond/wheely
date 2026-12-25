@@ -16,6 +16,12 @@ Item {
   id: root
 
   property var shell: null
+  // The folder of the helper that opens files, where it is not on PATH.
+  property string bin: ""
+  // The wheel that Backspace goes back to.
+  property string wheelId: "xpo.wheel"
+  // The pinned search's window, given by a wheel that brings Files along: each then has its own Pinned.js.
+  property var pinnedWindow: null
   readonly property string home: Quickshell.env("HOME")
   // The folders the wheel searches outside home, so its results open here too.
   property var folders: []
@@ -382,8 +388,9 @@ Item {
   function open(payloadJson) {
     var payload = {}
     try { payload = JSON.parse(payloadJson || "{}") || {} } catch (e) {}
-    if (payload.pinned && Pinned.window && !root.shown) {
-      root.host = Pinned.window
+    const search = payload.pinned && (root.pinnedWindow || Pinned.window)
+    if (search && !root.shown) {
+      root.host = search
       root.host.guest = keys
     }
     if (root.windowed || root.host) {
@@ -515,7 +522,7 @@ Item {
   function toWheel() {
     if (root.host) { root.host.guest = null; return }
     Quickshell.execDetached(["omarchy-shell", "-q", "shell", "call",
-                             "xpo.wheel", "back", ""])
+                             root.wheelId, "back", ""])
   }
 
   // A move is the user's own choice, so a landing still on its way gives way to it. With nothing

@@ -1,4 +1,6 @@
 const assert = require("node:assert/strict")
+const fs = require("node:fs")
+const os = require("node:os")
 const path = require("node:path")
 const { repo, read, method } = require("./qml.js")
 const { wheelSource } = require("./wheel-source.js")
@@ -139,7 +141,19 @@ assert.deepEqual(surfaceCalls, [true, false], "a plugin cannot inflate the scrim
 for (const file of ["plugins/xpo.wheel/Wheel.qml", "plugins/xpo.files/Files.qml"])
   assert.doesNotMatch(read(file), /root\.shell\.(?:bar|openPanelIds|panelLoaders|callIfLoaded)\b/,
     file + " reaches through its facade")
-for (const plugin of ["xpo.wheel", "xpo.files"])
-  require("node:child_process").execFileSync("omarchy",
-    ["plugin", "validate", path.join(repo, "plugins", plugin)], { stdio: "inherit" })
+const { execFileSync } = require("node:child_process")
+const validate = folder => execFileSync("omarchy", ["plugin", "validate", folder], { stdio: "inherit" })
+for (const plugin of ["xpo.wheel", "xpo.files"]) validate(path.join(repo, "plugins", plugin))
+// The repository is a plugin too, for `omarchy plugin add`: its tracked files pass, links included, and it is the same wheel.
+const added = fs.mkdtempSync(path.join(os.tmpdir(), "wheely-plugin-"))
+try {
+  const files = execFileSync("git", ["ls-files", "-z", "-co", "--exclude-standard"], { cwd: repo, encoding: "utf8" }).split("\0")
+  for (const file of files)
+    if (file && fs.lstatSync(path.join(repo, file), { throwIfNoEntry: false }))
+      fs.cpSync(path.join(repo, file), path.join(added, file), { verbatimSymlinks: true })
+  validate(added)
+} finally { fs.rmSync(added, { recursive: true }) }
+const [whole, part] = ["manifest.json", "plugins/xpo.wheel/manifest.json"].map(f => JSON.parse(read(f)))
+assert.deepEqual([whole.id, whole.kinds, whole.keepLoaded, whole.standalone], ["wheely", part.kinds, part.keepLoaded, true])
+assert.equal(part.standalone, undefined, "the full install's wheel took itself for a plugin alone")
 console.log("ok: xpo plugins use narrow facades and menus control only UI plugins")

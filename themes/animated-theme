@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Every animated theme's command: themes/<name>/<name> links here, and install copies it in under that name.
+# Every animated theme's command: themes/<name>/<name> sources it, and install copies it in under that name.
 set -euo pipefail
 
-theme=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-name=$(basename -- "${BASH_SOURCE[0]}")
+theme=$(cd -- "$(dirname -- "$0")" && pwd)
+name=$(basename -- "$0")
 destination="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/themes/$name"
 # What runs lives apart from the theme: the themes folder is any theme's to replace, and holds only data.
 code="${XDG_DATA_HOME:-$HOME/.local/share}/wheely/themes/$name"
@@ -22,7 +22,7 @@ case "${1:-help}" in
     cp -a "$theme"/{colors.toml,icons.theme,preview.jpg,backgrounds,fastfetch} "$new/"
     if [[ -e $theme/shell.toml ]]; then cp -a "$theme/shell.toml" "$new/"; fi
     mkdir "$stage/code"
-    cp -L "$theme/$name" "$stage/code/$name"
+    cp "$theme/../animated-theme" "$stage/code/$name"
     from=$theme/animated
     if [[ ! -d $from ]]; then from=$theme/scene; fi
     cp -a "$from" "$stage/code/animated"
@@ -77,8 +77,9 @@ case "${1:-help}" in
         echo 'function fastfetch; wheely-fetch $argv; end' >"$fish/functions/fastfetch.fish"
       fi
     fi
-    omarchy hook install theme-set "$theme/hooks/$name-wallpaper"
-    omarchy hook install post-boot "$theme/hooks/$name-wallpaper"
+    cp "$theme/../animated-theme-hook" "$stage/$name-wallpaper"
+    omarchy hook install theme-set "$stage/$name-wallpaper"
+    omarchy hook install post-boot "$stage/$name-wallpaper"
     "$code/$name" watch
     printf '%s installed. Apply it with: omarchy theme set %s\n' "${name^}" "$name"
     ;;

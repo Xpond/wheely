@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory(prefix="wallpaper-toggle-") as temporary:
     themes = home / "data/wheely/themes"
     for name in ("tidal", "wheelie"):
         (themes / name).mkdir(parents=True)
-        shutil.copy2(repo / "themes" / name / name, themes / name / name)
+        shutil.copy2(repo / "themes/animated-theme", themes / name / name)
         # Installed as install does: Wheelie's scene is a file, Tidal's a folder.
         (themes / name / "animated").mkdir()
         if name == "wheelie": (themes / name / "animated/wallpaper.qml").touch()

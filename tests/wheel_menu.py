@@ -156,6 +156,7 @@ Item {
   property var menuItems: ({ flag: { label: "Flag", action: "f", when: "sleep 0.3; [[ -f ''' + str(flag) + ''' ]]" } })
   property string conditionText: ""
   FileView { id: flagFile; path: ''' + json.dumps(str(flag)) + '''; printErrors: false }
+  QtObject { id: stock; property var item: ({ pluginList: pluginList }) }
 ''' + conditions + reads + reread + "\n" + block(wheel, r"  function checking\(") + '''
   Component.onCompleted: root.checkConditions()
   Timer { interval: 900; running: true; onTriggered: {
@@ -227,6 +228,7 @@ Item {
   property var userMenu: ({})
   property string lockText: ""
   property string toolText: ""
+  readonly property string bin: ""
 ''' + line(wheel, r"^  readonly property var menuItems:[^\n]*\n.*$")
         + default_menu.replace('root.omarchyPath + "/default/omarchy/omarchy-menu.jsonc"', json.dumps(str(menus / "default.jsonc")))
         + "\n" + user_menu.replace('Quickshell.env("HOME") + "/.config/omarchy/extensions/omarchy-menu.jsonc"', json.dumps(str(menus / "user.jsonc"))) + '''

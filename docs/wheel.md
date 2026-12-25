@@ -1,7 +1,8 @@
 # The wheel
 
-A radial launcher for Omarchy. Tap `SUPER+A` (or your own key, see Settings): your
-bar's panels sit on a ring, and typing turns the centre into one search for anything.
+A radial launcher for Omarchy. Tap `SUPER+Z` if you added it as a plugin, `SUPER+A` with the
+[full install](install.md) (or your own key, see Settings): your bar's panels sit on a ring, and typing
+turns the centre into one search for anything.
 
 Every key is in the manual: type `help` in the wheel, or see
 [`manual.md`](../plugins/xpo.wheel/manual.md).
@@ -16,9 +17,9 @@ Every key is in the manual: type `help` in the wheel, or see
 
 `↑` `↓` jump to the slice at that compass point, `←` `→` and `Tab` step around, and
 `Enter` opens it. With the mouse, flick or click toward a slice, or scroll to step.
-`Backspace` goes back, including from a panel the wheel opened. `Esc` clears, goes back,
-then closes. `SUPER+W` closes the wheel and whatever it opened. Hold an arrow key for a
-few seconds for a surprise.
+`Backspace` goes back, and `Esc` clears, goes back, then closes. With the full install, `Backspace` also
+goes back from a panel the wheel opened, and `SUPER+W` closes the wheel and whatever it opened. Hold
+an arrow key for a few seconds for a surprise.
 
 Remove › CLI Tool lists the tools Omarchy installs through mise on first run (agy, codex...),
 which Omarchy's own Remove menu leaves out. Picking one removes it and keeps it from coming back.
@@ -71,6 +72,10 @@ model until a script looks for them:
 Tools are what makes small models use it: Pi on Gemma 4 E4B searched the wheel for each of four
 desktop requests with them, and for one of the four with only the skill below.
 
+Added as a plugin, neither command is on your `PATH`: use
+`~/.config/omarchy/plugins/wheely/bin/wheely-mcp`, and `wheely` beside it. The full install puts both on
+your `PATH` and moves that folder, so register `wheely-mcp` again after upgrading.
+
 From a terminal, or an agent without MCP:
 
 ```bash
@@ -79,7 +84,8 @@ wheely find stay awake
 wheely launch 'trigger.toggle.idle-lock-on'   # ok, or none
 ```
 
-`wheely` calls `omarchy-shell shell call xpo.wheel find|launch`, joining its words into one query.
+`wheely` calls `omarchy-shell shell call xpo.wheel find|launch` (`wheely` in place of `xpo.wheel` for the
+plugin), joining its words into one query.
 A find first has the wheel read its toggles, ticks and theme again, as opening it does, so one
 switched by a key or a script reads right; that takes up to about 3 s.
 The `wheely` skill teaches an agent both commands. The installer links it beside Omarchy's own
@@ -107,11 +113,11 @@ Type `wheely settings`; `Enter` changes one without closing the wheel.
 | setting | what it does |
 |---|---|
 | Wheely shortcut | the key that opens the wheel; must include SUPER |
-| Wallpaper pause | the key that pauses Wheelie's or Tidal's animation |
+| Wallpaper pause (full install) | the key that pauses Wheelie's or Tidal's animation |
 | Wheely ring | edit which slices the ring shows (below) |
 | Backdrop | how much the backdrop blurs and dims the desktop |
-| Centered panels | bar panels centered over the backdrop, or beside their widget |
-| Wallpaper depth | the wallpaper moves in 3D with the cursor and workspace switches; the first time, it says what it downloads |
+| Centered panels (full install) | bar panels centered over the backdrop, or beside their widget |
+| Wallpaper depth (full install) | the wallpaper moves in 3D with the cursor and workspace switches; the first time, it says what it downloads |
 | Searched folders | more folders for `/` to search |
 | Skipped folders | folders `/` never searches |
 | Wheely history | your past picks |

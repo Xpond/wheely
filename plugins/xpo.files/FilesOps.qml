@@ -226,7 +226,7 @@ Item {
       return
     }
     root.opening = e
-    opener.command = ["omarchy-open-path", e.path]
+    opener.command = [root.panel.bin + "omarchy-open-path", e.path]
     opener.running = true
   }
 

@@ -1,6 +1,6 @@
 # Security
 
-wheely patches Omarchy's shell with `sudo` and replaces the lock screen, so please report
+wheely's full install patches Omarchy's shell with `sudo` and replaces the lock screen, so please report
 security problems privately: use
 [Report a vulnerability](https://github.com/Xpond/wheely/security/advisories/new)
 instead of an issue or pull request.

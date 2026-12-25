@@ -100,7 +100,7 @@ assert.equal(activated.length, 1, "a double click opened a row mid-rename")
 assert.match(source, /FilesList\s*\{[^}]*operations:\s*ops/s,
   "Files.qml does not hand its operations object to the list")
 
-const wheel = { root: { opened: true, home: "/home/test", folders: ["/mnt"], countUse() {},
+const wheel = { root: { opened: true, bin: "", home: "/home/test", folders: ["/mnt"], countUse() {},
   dismiss(immediate) { assert.equal(immediate, true); this.queued() }, slices: [], copy: text => calls.push(text), shell: {
   summon: (id, payload) => calls.push([id, JSON.parse(payload)]),
   toggle() { throw new Error("navigation must summon") }
@@ -117,6 +117,13 @@ runRow({ path: "/mnt/share/movie.mkv" })
 assert.deepEqual(calls.at(-1), ["xpo.files", { dir: "/mnt/share", select: "movie.mkv" }], "a searched folder skipped the browser")
 runRow({ path: "/srv/movie.mkv" })
 assert.deepEqual(calls.at(-1), ["omarchy-open-path", "/srv/movie.mkv"], "a path outside the roots went to the browser")
+// A plugin's helpers are not on PATH, so the wheel and Files run them from its own bin/.
+wheel.root.bin = "/plugins/xpo.wheel/bin/"
+runRow({ path: "/srv/movie.mkv" })
+assert.equal(calls.at(-1)[0], "/plugins/xpo.wheel/bin/omarchy-open-path")
+const opener = {}
+method(read("plugins/xpo.files/FilesOps.qml"), "activate", { root: { panel: { bin: "/plugins/xpo.wheel/bin/" } }, opener })({ path: "/home/test/a" })
+assert.deepEqual([[...opener.command], opener.running], [["/plugins/xpo.wheel/bin/omarchy-open-path", "/home/test/a"], true])
 runRow({ copy: "42" })
 assert.equal(calls.at(-1), "42")
 runRow({ dispatch: "hl.dsp.window.pseudo()" })

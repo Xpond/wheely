@@ -16,7 +16,7 @@ quickshell log -p ~/.local/share/wheely/lock-session -t 50
 
 ## Working on it
 
-wheely patches Omarchy's packaged shell, so most of it can only be exercised on an
+The full install patches Omarchy's packaged shell, so most of it can only be exercised on an
 Omarchy desktop. `install.sh` links `plugins/` and `lock/` from your checkout, so edits there
 are the ones the shell runs; `patches/shell/` is copied in, so rerun it after editing a patch.
 What the checks cover, what they need and how to run them is in
@@ -24,6 +24,8 @@ What the checks cover, what they need and how to run them is in
 
 - The user docs are `docs/*.md`; maintenance notes, measurements and the traps that cost a
   debugging round live in `docs/dev/`.
+- The repository is also a plugin: `omarchy plugin add` clones `main` as it is, so `main` must always work, on
+  Omarchy's own shell too, and hold no links. A release sets `version` in the root `manifest.json`.
 - `patches/orig/` holds the stock Omarchy shell files a patch was made against, and
   `patches/shell/` the patched ones. Keep a patch to its feature: every unrelated line makes
   the next Omarchy release harder to rebase onto.
