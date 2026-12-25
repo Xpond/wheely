@@ -5,7 +5,7 @@ What the plugin and the full install change, how updates are handled, and why th
 
 ## As a plugin
 
-`omarchy plugin add https://github.com/Xpond/wheely --enable` puts this repository, about 95 MB with its
+`omarchy plugin add https://github.com/Xpond/wheely --enable` puts this repository, about 107 MB with its
 history, in `~/.config/omarchy/plugins/wheely` and a line for it in `~/.config/omarchy/shell.json`.
 Everything it needs comes with Omarchy, except the optional packages in the [README](../README.md).
 
@@ -110,7 +110,7 @@ Your settings stay, so a reinstall starts where you left off:
 - `[wheely] panels` and `[menu] scrim-alpha` in `~/.config/omarchy/shell.toml`. Omarchy's own
   menus keep using `scrim-alpha`, so delete that line to get the theme's back.
 
-The checkout stays too. One that began as the plugin is `~/.local/share/wheely/checkout`, about 95 MB:
+The checkout stays too. One that began as the plugin is `~/.local/share/wheely/checkout`, about 107 MB:
 delete it when you are done with it, or before running the `install.sh` of a plugin you added again.
 
 ## Removing the themes

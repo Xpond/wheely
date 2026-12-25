@@ -11,7 +11,7 @@ omarchy plugin add https://github.com/Xpond/wheely --enable
 
 Then press `SUPER+Z` and type `help`. No `sudo`, and nothing of Omarchy's is changed.
 
-https://github.com/user-attachments/assets/ae1dd625-12f5-46b3-b646-ba1e9c9a67e1
+https://github.com/user-attachments/assets/5cb1ead5-6387-4ee4-a0d2-a74311da6d23
 
 > **Early release.** Made for Omarchy stable (4.6.2 or newer), and its tests also run against rc and edge's
 > current packages. Used only with Quickshell 0.3.2.r7, one NVIDIA GPU and one monitor (a second
@@ -44,7 +44,7 @@ The [full install](#the-full-install) adds:
 `omarchy restart shell`. `omarchy plugin remove wheely` removes it. The full install already includes it,
 so don't add both.
 
-Omarchy clones the whole repository, so adding it downloads about 48 MB and takes 95 MB on disk. The
+Omarchy clones the whole repository, so adding it downloads about 54 MB and takes 107 MB on disk. The
 plugin itself is 0.6 MB of that; most of the rest is images for the [themes](#themes), which it does
 not use.
 
@@ -97,7 +97,15 @@ The themes are installed separately and are [removed separately](docs/install.md
 Wheely comes with two Omarchy themes with animated wallpapers: [Tidal](themes/tidal/README.md),
 a light theme with a moving coast, and [Wheelie](themes/wheelie/README.md), a dark one with a
 rider in Omarchy colours holding a wheelie in a building sandstorm. Each installs on its own,
-with or without Wheely: `./themes/tidal/tidal install` or `./themes/wheelie/wheelie install`.
+with or without Wheely. Adding the plugin downloads both but installs neither; for that, run:
+
+```bash
+~/.config/omarchy/plugins/wheely/themes/tidal/tidal install
+~/.config/omarchy/plugins/wheely/themes/wheelie/wheelie install
+```
+
+They stay if you remove the plugin. From a clone, it is `./themes/tidal/tidal install` or
+`./themes/wheelie/wheelie install`.
 
 ## Bugs and contributing
 
