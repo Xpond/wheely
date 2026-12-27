@@ -50,7 +50,7 @@ with tempfile.TemporaryDirectory(prefix="wheelie-lifecycle-") as temp:
   FileView {
     path: %s; watchChanges: true
     onFileChanged: reload()
-    onLoaded: root.activity = JSON.parse(text())
+    onLoaded: if (text()) root.activity = JSON.parse(text()) // Empty while the test writes it.
   }''' % json.dumps(str(activity)), 1)
     qml = qslog.patch(qml, 'function pause(): void', '''function status(): string {
       return JSON.stringify({animated: root.animated, loaded: !!root.testScene, scenes: root.scenes,
