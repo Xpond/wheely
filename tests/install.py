@@ -18,25 +18,54 @@ with tempfile.TemporaryDirectory(prefix="omarchy-install-") as temporary:
     skills, own = fixture.user / ".claude/skills", fixture.user / ".agents/skills/wheely"
     skills.mkdir(parents=True)
     own.mkdir(parents=True)
+    # An earlier version ran the lock from the checkout, through links.
+    (asset_dir / "lock-session").mkdir(parents=True)
+    (asset_dir / "lock-session/shell.qml").symlink_to(fixture.repo / "lock-session/shell.qml")
+    (asset_dir / "lock").symlink_to(fixture.repo / "lock")
+    scene = fixture.repo / "lock/tunnel/Scene.qml"
+    scene.chmod(0o600)
     result = fixture.run()
     assert result.returncode == 0, result.stderr
-    assert (skills / "wheely").resolve() == fixture.repo / "plugins/xpo.wheel/skills/wheely"
-    assert not (fixture.user / ".codex").exists(), "a skills folder was made for an agent never used"
-    assert own.is_dir() and not own.is_symlink() and not any(own.iterdir()), "the user's own wheely skill was replaced"
-    designs = asset_dir / "lock"
-    assert designs.resolve() == fixture.repo / "lock"
+    assert [p.name for p in asset_dir.iterdir()] == ["background"]
     assert (asset_dir / "background").resolve() == fixture.repo / "background"
-    assert (asset_dir / "lock-session/shell.qml").resolve() == fixture.repo / "lock-session/shell.qml"
-    assert (asset_dir / "lock-session/Bridge.qml").resolve() == fixture.repo / "lock-session/Bridge.qml"
-    assert (asset_dir / "lock-session/Commons").readlink() == fixture.shell / "Commons"
-    assert (asset_dir / "lock-session/Lock").readlink() == fixture.shell / "plugins/lock"
     verify(fixture.user, fixture.repo)
     expected = [{"id": "xpo.files"}, {"id": "xpo.wheel"}]
     assert json.loads(conf.read_text())["plugins"] == expected
     assert "plugins: xpo.files xpo.wheel" in result.stdout
     assert hook.exists()
     assert (fixture.user / ".config/omarchy/plugins/xpo.files").resolve() == fixture.repo / "plugins/xpo.files"
-    print("ok: fresh install, skill links included, from a path containing spaces, quotes, and shell syntax")
+    print("ok: fresh install from a path containing spaces, quotes, and shell syntax")
+
+    # The lock's code is a copy, whole and readable by all, that sudo makes only when the checkout's differs.
+    designs, copied = fixture.lock / "lock", fixture.lock / "lock/tunnel/Scene.qml"
+    sudo_calls = lambda: (fixture.user / "sudo-calls").exists()
+    def same_lock():
+        assert not any(p.is_symlink() for p in [designs, *designs.rglob("*")])
+        assert (fixture.lock / "lock-session/Commons").readlink() == fixture.shell / "Commons"
+        assert (fixture.lock / "lock-session/Lock").readlink() == fixture.shell / "plugins/lock"
+        for part in ["lock", "lock-session"]:
+            subprocess.run(["diff", "-r", "-x", "Lock", "-x", "Commons", fixture.repo / part, fixture.lock / part], check=True)
+    same_lock()
+    assert copied.stat().st_mode & 0o777 == 0o644 and designs.stat().st_mode & 0o777 == 0o755
+    assert sudo_calls() and fixture.run().returncode == 0 and not sudo_calls(), "an unchanged lock asked for sudo"
+    scene.write_text("// edited\n" + scene.read_text())
+    (designs / "gone").mkdir()
+    assert copied.read_text() != scene.read_text() and f"installed: {fixture.lock}\n" in fixture.run().stdout
+    same_lock()
+    print("ok: the lock runs from a copy, replaced whole and with sudo only when the checkout's changed")
+
+    skill = skills / "wheely"
+    assert not skill.is_symlink(), "agents were given the skill unasked"
+    result = fixture.run(args=["--agent-skills"])
+    assert result.returncode == 1 and "Usage" in result.stderr and not skill.is_symlink()
+    assert fixture.run(args=["--agent-skill"]).returncode == 0
+    assert skill.resolve() == fixture.repo / "plugins/xpo.wheel/skills/wheely"
+    assert not (fixture.user / ".codex").exists(), "a skills folder was made for an agent never used"
+    assert own.is_dir() and not own.is_symlink() and not any(own.iterdir()), "the user's own wheely skill was replaced"
+    skill.unlink()
+    skill.symlink_to("/moved/plugins/xpo.wheel/skills/wheely")
+    assert fixture.run().returncode == 0 and skill.resolve() == fixture.repo / "plugins/xpo.wheel/skills/wheely"
+    print("ok: the skill is linked only with --agent-skill, and then follows the checkout")
 
     config = {"plugins": expected + [{"id": "other", "enabled": False}], "idle": {"lock": 30}}
     conf.write_text(json.dumps(config))
@@ -74,7 +103,7 @@ with tempfile.TemporaryDirectory(prefix="omarchy-install-") as temporary:
     for failure in ["render", "no-shell"]:
         result = fixture.run(failure=failure)
         assert result.returncode != 0, failure
-        assert "threaded render loop" in result.stderr, result.stderr
+        assert "threaded render loop" in result.stderr and "parse error" not in result.stderr, result.stderr
     print("ok: render checks select the desktop shell and reject a missing render thread or shell")
 
     for failure in ["malformed", "mv", "hook"]:
@@ -99,7 +128,7 @@ with tempfile.TemporaryDirectory(prefix="omarchy-install-") as temporary:
     assert fixture.all_stock()
     # Restored from a private temporary copy, a shell file is still readable by everyone.
     assert all((fixture.shell / f).stat().st_mode & 0o777 == 0o644 for f in fixture.files)
-    assert not asset_dir.exists()
+    assert not asset_dir.exists() and not fixture.lock.exists()
     assert not (skills / "wheely").is_symlink() and own.is_dir()
     assert fixture.run("revert.sh").returncode == 0
     print("ok: revert removes the hook, plugins and skill links, restores QML, and preserves other settings")
@@ -170,7 +199,7 @@ with tempfile.TemporaryDirectory(prefix="omarchy-install-") as temporary:
         assert result.returncode == 0 and "Lock screen left as Omarchy's" in result.stdout \
             and "already up to date" not in result.stdout, result.stdout + result.stderr
         assert all(fixture.installed(relative) == update[relative] for relative in lock), changed
-        assert fixture.installed("shell.qml") == fixture.patched("shell.qml")
+        assert fixture.installed("shell.qml") == fixture.patched("shell.qml") and not fixture.lock.exists()
         assert fixture.run("revert.sh").returncode == 0
         fixture.publish(fixture.stock)
         (fixture.shell / changed).write_bytes(fixture.stock[changed])
@@ -230,7 +259,7 @@ with tempfile.TemporaryDirectory(prefix="omarchy-install-") as temporary:
         assert not leftovers(), script
     assert fixture.run().returncode == 0
     assert fixture.run("revert.sh", "partial").returncode == 1
-    assert designs.is_symlink(), "a failed revert must keep the lock screen's designs"
+    assert designs.is_dir(), "a failed revert must keep the lock screen's designs"
     assert fixture.run("revert.sh").returncode == 0 and fixture.all_stock()
     print("ok: interrupted installs and restores are recognised as ours and recover on retry")
 

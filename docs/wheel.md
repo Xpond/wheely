@@ -88,8 +88,8 @@ wheely launch 'trigger.toggle.idle-lock-on'   # ok, or none
 plugin), joining its words into one query.
 A find first has the wheel read its toggles, ticks and theme again, as opening it does, so one
 switched by a key or a script reads right; that takes up to about 3 s.
-The `wheely` skill teaches an agent both commands. The installer links it beside Omarchy's own
-skills into each agent's skills folder that exists (`~/.claude/skills`, `~/.agents/skills`,
+The `wheely` skill teaches an agent both commands. `./install.sh --agent-skill` links it beside
+Omarchy's own skills into each agent's skills folder that exists (`~/.claude/skills`, `~/.agents/skills`,
 `~/.codex/skills`, `~/.pi/agent/skills` and the rest), and `revert.sh` removes the links.
 
 `find` lists up to 10 rows that can run, each with its `kind`: apps, windows (keyed by address,

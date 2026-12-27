@@ -50,10 +50,10 @@ not use.
 
 ## The full install
 
-It patches Omarchy's shell files with `sudo`, and takes over `SUPER+A` and `SUPER+W`, and
-`Ctrl+Space` while Tidal or Wheelie is the active theme. The lock screen is a work in progress. Edge
-changed Omarchy's lock in r8178, so there wheely keeps Omarchy's own lock, without the designs, and
-says so.
+It patches Omarchy's shell files and copies in its lock screen with `sudo`, and takes over `SUPER+A`
+and `SUPER+W`, and `Ctrl+Space` while Tidal or Wheelie is the active theme. The lock screen is a work
+in progress. Edge changed Omarchy's lock in r8178, so there wheely keeps Omarchy's own lock, without
+the designs, and says so.
 
 If you added the plugin, run its installer:
 
@@ -73,6 +73,9 @@ git clone https://github.com/Xpond/wheely
 cd wheely
 ./install.sh
 ```
+
+`./install.sh --agent-skill` also links a skill into your agents' skills folders, which teaches them
+[`wheely find` and `wheely launch`](docs/wheel.md#from-a-script-or-an-agent).
 
 Update with `git pull && ./install.sh`. Keep the checkout where it is, as the install points
 to it; run `./revert.sh` before moving or deleting it.

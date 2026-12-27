@@ -11,14 +11,15 @@ your GPU, and the output of:
 omarchy-version
 quickshell log -p "$OMARCHY_PATH/shell" -t 50
 # The lock screen runs in its own process:
-quickshell log -p ~/.local/share/wheely/lock-session -t 50
+quickshell log -p /usr/local/share/wheely/lock-session -t 50
 ```
 
 ## Working on it
 
 The full install patches Omarchy's packaged shell, so most of it can only be exercised on an
-Omarchy desktop. `install.sh` links `plugins/` and `lock/` from your checkout, so edits there
-are the ones the shell runs; `patches/shell/` is copied in, so rerun it after editing a patch.
+Omarchy desktop. `install.sh` links `plugins/` from your checkout, so edits there are the ones the
+shell runs; `patches/shell/`, `lock/` and `lock-session/` are copied in, so rerun it after editing
+them. `scripts/preview-lock.sh` shows a lock design without installing it.
 What the checks cover, what they need and how to run them is in
 [`tests/README.md`](tests/README.md); `./tests/all.sh` is what a release runs.
 

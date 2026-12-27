@@ -16,6 +16,7 @@ class Installer:
         self.repo = self.base / "repo with ' $(touch injected)"
         self.user = self.base / "user"
         self.shell = self.base / "shell"
+        self.lock = self.base / "system/wheely"
         self.stubs = self.base / "stubs"
         self.package = self.base / "package"
         self.stubs.mkdir()
@@ -23,7 +24,7 @@ class Installer:
         shutil.copytree(source / "patches", self.repo / "patches")
         shutil.copytree(source / "patches/orig", self.shell)
         shutil.copytree(source / "bin", self.repo / "bin")
-        (self.repo / "lock").mkdir()
+        shutil.copytree(source / "lock/tunnel", self.repo / "lock/tunnel")
         (self.repo / "background").mkdir()
         shutil.copytree(source / "lock-session", self.repo / "lock-session")
         for plugin in (source / "plugins").iterdir():
@@ -36,12 +37,14 @@ class Installer:
         helper = self.repo / "scripts/shell-files.sh"
         text = patch(helper.read_text(), "PACKAGE_LOCAL=/var/lib/pacman/local",
                      "PACKAGE_LOCAL=" + shlex.quote(str(self.package / "local")))
+        text = patch(text, "LOCK_DIR=/usr/local/share/wheely", "LOCK_DIR=" + shlex.quote(str(self.lock)))
         helper.write_text(patch(text, "PACKAGE_CACHE=/var/cache/pacman/pkg",
                                 "PACKAGE_CACHE=" + shlex.quote(str(self.package / "cache"))))
         commands = {
             # Each rule stops a copy into a shell file partway: partial for shell.qml, and once:, again: or
             # always: NAME for that file's first copy in a run, its later ones, or all of them.
-            "sudo": '''if [[ $1 == install && "${@: -1}" == *.wheely-new ]]; then
+            "sudo": '''touch "$HOME/sudo-calls"
+if [[ $1 == install && "${@: -1}" == *.wheely-new ]]; then
   name=$(basename "${@: -1}" .wheely-new)
   count=$(( $(cat "$HOME/copies-$name" 2>/dev/null || echo 0) + 1 )); echo "$count" > "$HOME/copies-$name"
   for rule in ${CHECK_FAIL:-}; do
@@ -60,8 +63,10 @@ jq --arg s "$1" 'map(select(.summary | contains($s) | not))' "$live" > "$live.ne
             # install.sh finds the shell with quickshell, never pgrep. A fallback to pgrep would find
             # this PID, so "no-shell" catches it even on a host where no Quickshell runs.
             "pgrep": "echo 1",
-            "quickshell": '''[[ "$*" == "list -j -p $CHECK_SHELL" ]] || exit 1
-[[ "${CHECK_FAIL:-}" == no-shell ]] && { echo '[]'; exit 0; }
+            # Over SSH there is no display, and only --any-display lists the desktop's shell.
+            "quickshell": '''if [[ "$*" != "list -j --any-display -p $CHECK_SHELL" || "${CHECK_FAIL:-}" == no-shell ]]; then
+  echo "No running instances"; exit 0
+fi
 echo '[{"pid": 424242}]' ''',
             "grep": '''case "$*" in
   *QSGRenderThread*)
@@ -126,9 +131,10 @@ exit 0''',
         return subprocess.run(["git", "-C", str(self.repo), "-c", "user.name=test", "-c", "user.email=test@example.com",
                                *args], check=True, capture_output=True)
 
-    def run(self, script="install.sh", failure=""):
+    def run(self, script="install.sh", failure="", args=()):
         for count in self.user.glob("copies-*"): count.unlink()
-        return subprocess.run([str(self.repo / script)], cwd=self.base,
+        (self.user / "sudo-calls").unlink(missing_ok=True)
+        return subprocess.run([str(self.repo / script), *args], cwd=self.base,
                               env=dict(self.env, CHECK_FAIL=failure),
                               text=True, capture_output=True, timeout=15)
 

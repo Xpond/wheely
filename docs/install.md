@@ -46,15 +46,17 @@ Run from your Omarchy session, `install.sh`:
   `~/.config/omarchy/shell.json`
 - appends a marked block (keybinds, layer rules, blur) to `~/.config/hypr/hyprland.lua`
 - links eight helpers and a shell-launch wrapper directory into `~/.local/bin`
-- links the lock-screen designs in `lock/` and the wallpaper parallax in `background/` into
-  `~/.local/share/wheely/`
+- links the wallpaper parallax in `background/` into `~/.local/share/wheely/`
+- copies the lock screen's worker and designs, `lock-session/` and `lock/`, to `/usr/local/share/wheely`
 - patches nine shell files
 - installs a post-update hook, and restarts the shell
+- with `--agent-skill` only, links the `wheely` skill into your agents' skills folders, so they can
+  [search and launch through the wheel](wheel.md#from-a-script-or-an-agent)
 
 A file or folder of your own where a plugin's link goes stops it, and nothing stays changed.
 Rerunning is safe, and `git pull && ./install.sh` updates it. Keep the checkout where it is:
 the hook, plugins and helpers point to it. Run `./revert.sh` before moving or deleting it.
-If it goes missing anyway, the lock screen still locks, without its design.
+If it goes missing anyway, the lock screen still works.
 
 The shell-launch wrapper delegates to Omarchy's own launcher with jemalloc background
 purging enabled and a one-second decay time. This returns freed search pages while
@@ -70,16 +72,16 @@ native mpv, which Omarchy includes.
 
 ## Why sudo
 
-The nine patched files live in `/usr/share/omarchy/shell`, owned by the Omarchy package.
-Copying them in (install) and restoring them (revert) are the only `sudo` calls, and each
-runs only when a file actually needs changing. Everything else stays in your home directory.
+The nine patched files live in `/usr/share/omarchy/shell`, owned by the Omarchy package, and the
+lock screen's copy in `/usr/local/share/wheely`. Writing them (install) and restoring or removing
+them (revert) are the only `sudo` calls, and each runs only when a file actually needs changing.
+Everything else stays in your home directory.
 The `shell.qml` patch sets two environment variables for the whole shell: a threaded render loop,
 and software decoding for video previews.
 
-The lock screen also runs code from this checkout. Omarchy's lock is all root-owned; with wheely
-the worker that takes your password loads `lock-session/` and the designs in `lock/` from here,
-which your user can write. Anything able to write here can change what the lock screen does, so
-keep the checkout writable only by you.
+The lock screen is copied because it takes your password. Like Omarchy's own, the worker and the
+designs around the password field are files only root can write, so a change in this checkout reaches
+them only when `install.sh` runs.
 
 ## Omarchy updates
 
@@ -92,7 +94,7 @@ Omarchy's own until wheely is updated for it (`git pull && ./install.sh`).
 ## Revert
 
 `./revert.sh` removes the hook, plugins, Hyprland block and helper links, puts back Omarchy's
-original shell files, and unlinks the lock-screen designs and the wallpaper parallax, forgets the
+original shell files, and removes the lock screen's copy and the wallpaper parallax, forgets the
 chosen design and deletes the depth model and maps after a successful restore, then restarts the
 shell. It also works from a TTY or over SSH when the desktop will not start.
 

@@ -6,13 +6,13 @@ processes involved, the unlock timing, and verification.
 ## Writing a design
 
 The patched `LockView.qml` is the host: it keeps the password field, the connection to
-`Service.qml` and the wake handling, and loads a design's `Scene.qml` from this checkout's
-`lock/`. That is outside the shell directory the patches replace, so a design can span any
-number of files. The choice is one word in `~/.config/wheely/lock-design` (`wallpaper`
-when absent), read each time the lock or its preview shows, so a switch needs no install
-or restart. Designs are not Omarchy plugins: only this host loads them onto the lock
-surface, and only by a plain name (`a-z`, digits, `-`) in `lock/`, never a path. A design
-is code beside the password field, so `lock/` and the checkout behind it are trusted.
+`Service.qml` and the wake handling, and loads a design's `Scene.qml` from
+`/usr/local/share/wheely/lock/`, where `install.sh` copies `lock/`. That is outside the shell
+directory the patches replace, so a design can span any number of files. The choice is one word in
+`~/.config/wheely/lock-design` (`wallpaper` when absent), read each time the lock or its preview
+shows, so a switch needs no install or restart. Designs are not Omarchy plugins: only this host
+loads them onto the lock surface, and only by a plain name (`a-z`, digits, `-`) in `lock/`, never a
+path. A design is code beside the password field, so only root can write that copy.
 
 A design is a folder in `lock/` holding a `Scene.qml`, plus whatever QML, JavaScript,
 shaders and images it loads relative to itself. The scene fills the screen behind the field,
@@ -30,9 +30,9 @@ run, and the log warns if it's missing. The rest is optional:
 | `releaseDelay` | Milliseconds from the password being accepted to the lock releasing; 1100 when absent, 550 for mycelium |
 | `accent` | The field's edge colour, in the design's own light; white when absent |
 
-Each lock or preview runs in a fresh worker, so edits
-appear on its next opening. Restart the shell after adding a design to refresh the wheel's
-list; neither needs `install.sh` or sudo.
+`scripts/preview-lock.sh [design]` shows a design from this checkout in a window, so trying an edit
+needs no install or sudo. `./install.sh` then copies it to where the lock and `omarchy-shell lock
+preview` read it, and restarts the shell, which refreshes the wheel's list.
 
 ## Files and installation
 
@@ -44,17 +44,18 @@ list; neither needs `install.sh` or sudo.
 | `lock-session/shell.qml` | Runs the installed authentication service and exits after unlock/wake or preview closure |
 | `patches/orig/plugins/lock/` | Stock copies used by the verified install/revert workflow |
 | `bin/omarchy-lock-design` | Lists the designs, names the chosen one, or sets the one the next lock shows |
+| `scripts/preview-lock.sh` | Shows the checkout's copy of a design in a window; takes no password and never locks |
 | `lock/wallpaper/Scene.qml` | The wallpaper, blurred, fading in once decoded and out on unlock |
 | `tests/lock-idle.js` | The shared five-second idle blank, the monitor wake allowance and one replay per wake |
 | `tests/lock-render.py` | GPU captures, drive-off exit and design switching checks |
 | `tests/lock-process.py` | Offscreen memory, process exit, shell reconnection and crash recovery; simulated compositor and authentication |
 
-Run `./install.sh` to apply the patches. It links `lock/` to `~/.local/share/wheely/lock`
-and links the worker plus the installed lock service and Commons under `lock-session/`
-before updating the QML and restarting the shell, and needs no shader compiler. `./revert.sh`
-restores stock files, then removes the link and the design choice only after a successful
-restore, so a retained custom lock screen can still render. Installer tests cover both paths,
-including failures.
+Run `./install.sh` to apply the patches. It copies `lock/` and `lock-session/` to
+`/usr/local/share/wheely`, with links to the installed lock service and Commons beside the worker,
+before updating the QML and restarting the shell, and needs no shader compiler. A copy that matches
+the checkout is left as it is. `./revert.sh` restores stock files, then removes the copy and the
+design choice only after a successful restore, so a retained custom lock screen can still render.
+Installer tests cover both paths, including failures.
 
 The desktop shell retains only the bridge. A separate Quickshell process owns PAM and the
 lock surfaces, using the same patched service, then exits after unlock and the final wake

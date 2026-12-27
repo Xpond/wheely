@@ -79,9 +79,15 @@ WebPs.
   difference) on photos and paintings, and 4.7% on the abstract `0-dot-hands`, where every variant
   guesses. Same speed on CPU, a quarter of the download.
 - **A private venv, not Arch's package.** `python-onnxruntime-cpu` pulls in scipy and sympy, about
-  300 MB that inference never uses. The venv is 161 MB with its own numpy, so it is the same on
+  300 MB that inference never uses. The venv is 157 MB with its own numpy, so it is the same on
   every system, and needs no root. ImageMagick, which the shell already needs, decodes and writes
   the images, so Pillow is not needed either.
+- **Everything pinned.** `config/depth-requirements.txt` pins numpy and onnxruntime by hash. onnxruntime
+  also lists protobuf, flatbuffers and packaging, for tools no map uses; without them the maps are the
+  same to the pixel. The wheels are for Python 3.14, which `uv`, part of Omarchy, finds on the system
+  or downloads into the depth folder once the system has moved on, so a new Python needs no new pins.
+  The model's download ends at the model's size, whatever is sent, in a temporary file with a random
+  name, and is kept only if its checksum matches.
 - **Two threads, none spinning.** By default onnxruntime took every core and spun between steps:
   1.3 s of inference a map. A screen recording of the first-time prefetch, about 20 s of that,
   dropped a frame a second while the wallpaper moved. On two threads it is 2.3 s (3.0 s a map in

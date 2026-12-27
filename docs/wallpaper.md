@@ -14,15 +14,17 @@ outside the picture ever shows, and switching wallpapers slides it from one dept
 
 Type `wheely settings` in the wheel and pick **Wallpaper depth**. The first time, the row says what
 it will download before anything happens: onnxruntime with numpy (42 MB, from PyPI) and the Depth
-Anything V2 Small model (int8, 26 MB, Apache-2.0, from Hugging Face). They take 187 MB in your home
+Anything V2 Small model (int8, 26 MB, Apache-2.0, from Hugging Face). They take 183 MB in your home
 and need no root. `Enter` downloads them, the row counting the MB as they come down, and depth
 turns on once they are in. After that the row turns it on and off at once, and keeps the download.
 
 Each wallpaper gets its depth map the first time it shows: a few seconds on two cores at low
 priority, kept in `~/.cache/wheely/depth/`. Until it is ready, the wallpaper moves as one flat
-layer. The theme's other wallpapers get theirs right after, so cycling through them never waits. If
-depth stops after a system update has upgraded Python, turn it off and on: the row offers the
-download again and rebuilds what the upgrade broke. To delete everything depth downloaded and made:
+layer. The theme's other wallpapers get theirs right after, so cycling through them never waits.
+
+Depth runs on Python 3.14. Once a system update moves on from it, wallpapers with a map keep theirs
+and new ones stay flat. Turn depth off and on then: the row offers the download again, with a Python
+of its own (35 MB more, 294 MB in all). To delete everything depth downloaded and made:
 
 ```bash
 wheely-depth remove

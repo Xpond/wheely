@@ -28,14 +28,10 @@ for name in ["LockView.qml", "Service.qml"]:
 with tempfile.TemporaryDirectory(prefix="lock-process-") as directory:
     out = Path(directory)
     home, runtime, stubs = out / "home", out / "runtime", out / "bin"
-    data = home / ".local/share/wheely"
+    data = out / "wheely"   # install.sh's copy, in a place the test can write
     worker = data / "lock-session"
-    sources = out / "sources"
-    shutil.copytree(repo / "lock-session", sources)
-    worker.mkdir(parents=True)
-    for name in ["Bridge.qml", "shell.qml"]:
-        (worker / name).symlink_to(sources / name)
-    shutil.copytree(repo / "lock", data / "lock")
+    for name in ["lock", "lock-session"]:
+        shutil.copytree(repo / name, data / name)
     # The wallpaper design names each URL it requests, and logs once its wallpaper is ready.
     scene = data / "lock/wallpaper/Scene.qml"
     scene.write_text(qslog.patch(scene.read_text(), "    cache: true\n", "    cache: true\n"
@@ -45,6 +41,8 @@ with tempfile.TemporaryDirectory(prefix="lock-process-") as directory:
     # As installed: Omarchy's lock plugin (FingerprintModel.js, poster.sh) with our two files over it.
     shutil.copytree(omarchy / "shell/plugins/lock", lock)
     shutil.copytree(repo / "patches/shell/plugins/lock", lock, dirs_exist_ok=True)
+    for file in [worker / "Bridge.qml", lock / "LockView.qml", lock / "Service.qml"]:
+        file.write_text(qslog.patch(file.read_text(), "/usr/local/share/wheely", str(data), exactly=True))
     (worker / "Lock").symlink_to(lock)
     (out / "Lock").symlink_to(lock)
     shutil.copytree(omarchy / "shell/Commons", out / "installed-commons")

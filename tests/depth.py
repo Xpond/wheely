@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """wheely-depth with a stub model whose depth is the picture's brightness: no model, no map;
 maps cropped as the screen shows the wallpaper, made once and found again by content; the theme's
-stills prefetched."""
+stills prefetched. The model's own download is checked against a file standing in for it."""
+import hashlib
 import os
 from pathlib import Path
+import re
 import shutil
 import struct
 import subprocess
@@ -116,6 +118,37 @@ class InferenceSession:
     for _ in range(2):
         assert run("prefetch", "1920x1080").returncode == 0 and runs() == made + 4
     print("ok: prefetch maps each of the theme's stills, once")
+
+    # The system's Python moves on, and the environment's link to it with nothing behind it.
+    python = data / "venv/bin/python"
+    python.unlink()
+    python.symlink_to("/usr/bin/python-gone")
+    assert run("installed").returncode == 1
+    assert run(wide, "1920x1080").stdout.strip() == str(landscape) and run(wide, "1080x1920").returncode == 1
+    python.unlink()
+    python.symlink_to("python3")
+    print("ok: a Python upgrade keeps the maps already made, and the setting offers the download again")
+
+    # The model's download: cut at the model's size, checked, and never written through a link left waiting for it.
+    model, served, linked = data / "depth-anything-v2-small-int8.onnx", home / "served", home / "linked"
+    model.unlink()
+    linked.touch()
+    (data / f"{model.name}.part").symlink_to(linked)
+    script = (source / "bin/wheely-depth").read_text()
+    for name, value in [("MODEL_URL", served.as_uri()), ("MODEL_SIZE", 100_000),
+                        ("MODEL_SHA256", hashlib.sha256(bytes(100_000)).hexdigest())]:
+        script, count = re.subn(rf"^{name} = .*", f"{name} = {value!r}", script, flags=re.M)
+        assert count == 1, name
+    trial = home / "wheely-depth"
+    trial.write_text(script)
+    before = sorted(data.iterdir())
+    for content, fits in [(b"\1" * 100_000, False), (bytes(99_999), False), (bytes(300_000), True)]:
+        served.write_bytes(content)
+        result = subprocess.run(["python3", trial, "install"], env=env, capture_output=True, text=True)
+        assert (result.returncode == 0) == fits, result
+        assert fits or "did not match" in result.stderr and sorted(data.iterdir()) == before, result
+    assert model.read_bytes() == bytes(100_000) and not linked.read_bytes()
+    print("ok: a model of another content or size is deleted, and one sent on without end is cut at its size")
 
     result = run("remove")
     assert result.returncode == 0 and not data.exists() and not (home / ".cache/wheely/depth").exists(), result

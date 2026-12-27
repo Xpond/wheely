@@ -2,6 +2,8 @@
 # Pacman's checksums say what stock is; this checkout's patch history says what is ours.
 PACKAGE_LOCAL=/var/lib/pacman/local
 PACKAGE_CACHE=/var/cache/pacman/pkg
+# install.sh's copy of lock/ and lock-session/.
+LOCK_DIR=/usr/local/share/wheely
 # Edge installs omarchy-dev in omarchy's place; the two conflict, so one is present.
 PACKAGE_DB=$(ls -d "$PACKAGE_LOCAL"/omarchy{,-dev}-[0-9]* 2>/dev/null | tail -n 1) || true
 FILES=(Ui/KeyboardPanel.qml Ui/PanelKeyCatcher.qml plugins/background/Background.qml
@@ -52,8 +54,8 @@ stock_copy() {
     is_stock "$1" "$2"
 }
 
-# The wheely skill is linked beside Omarchy's own, into each agent's skills folder that exists (as
-# omarchy-agent-skills-link lists them); a wheely of the user's own there stays.
+# install.sh --agent-skill links the wheely skill beside Omarchy's own, into each agent's skills folder that
+# exists (as omarchy-agent-skills-link lists them); a wheely of the user's own there stays.
 SKILL_DIRS=(~/.agents/skills ~/.claude/skills ~/.codex/skills ~/.pi/agent/skills ~/.gemini/config/skills
             ~/.hermes/skills ~/.hermes/profiles/*/skills)
 is_our_skill() { [[ $(readlink "$1") == */plugins/xpo.wheel/skills/wheely ]]; }

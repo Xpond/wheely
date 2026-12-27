@@ -3,6 +3,7 @@
 set -uo pipefail
 # As root this would leave root's files in the user's config; it asks for sudo where it needs it.
 (( EUID )) || { echo "Run as your own user, not root" >&2; exit 1; }
+[[ $# == 0 || $* == --agent-skill ]] || { echo "Usage: install.sh [--agent-skill]" >&2; exit 1; }
 
 SHELL_DIR=/usr/share/omarchy/shell
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -56,16 +57,9 @@ for p in "$REPO"/plugins/*/; do
   fi
 done
 
-# Link the lock-screen designs before any QML can load them.
+# Link the wallpaper's parallax before the patched background plugin loads it.
 data=~/.local/share/wheely
-mkdir -p "$data" && ln -sfn "$REPO/lock" "$data/lock" || { alert "Could not link the lock-screen designs"; exit 1; }
-# And the wallpaper's parallax, before the patched background plugin loads it.
-ln -sfn "$REPO/background" "$data/background" || { alert "Could not link the wallpaper parallax"; exit 1; }
-mkdir -p "$data/lock-session" &&
-  ln -sfn "$REPO/lock-session/Bridge.qml" "$data/lock-session/Bridge.qml" &&
-  ln -sfn "$REPO/lock-session/shell.qml" "$data/lock-session/shell.qml" &&
-  ln -sfn "$SHELL_DIR/plugins/lock" "$data/lock-session/Lock" &&
-  ln -sfn "$SHELL_DIR/Commons" "$data/lock-session/Commons" || { alert "Could not link the lockscreen worker"; exit 1; }
+mkdir -p "$data" && ln -sfn "$REPO/background" "$data/background" || { alert "Could not link the wallpaper parallax"; exit 1; }
 
 # ------------------------------------------------------------------ plugins
 # Link plugins for live editing and register them idempotently via a temp file.
@@ -98,9 +92,11 @@ done
 
 (( ${#ids[@]} )) && echo "plugins: ${ids[*]}"
 
+# Agents get the skill only when asked for; once linked, it follows the checkout.
 for dir in "${SKILL_DIRS[@]}"; do
-  [[ -d $dir ]] && { [[ ! -e $dir/wheely && ! -L $dir/wheely ]] || is_our_skill "$dir/wheely"; } &&
+  if is_our_skill "$dir/wheely" || [[ $# == 1 && -d $dir && ! -e $dir/wheely && ! -L $dir/wheely ]]; then
     ln -sfn "$REPO/plugins/xpo.wheel/skills/wheely" "$dir/wheely"
+  fi
 done
 
 # The copied hook is a shell-quoted trampoline back to this checkout.
@@ -128,6 +124,17 @@ declare -A from=()  # the patch each ready file gets
 # either file, the pair stays Omarchy's own until patches/orig catches up.
 lock_untested=0
 for f in plugins/lock/{LockView,Service}.qml; do is_stock "$f" "$REPO/patches/orig/$f" || lock_untested=1; done
+
+# The worker that takes the password and the designs around it are copied to where only root can write,
+# before the patched lock loads them. The links go first: a copy that matches the checkout then has them.
+if (( ! lock_untested )) && ! { diff -rq "$REPO/lock" "$LOCK_DIR/lock" &&
+     diff -rq -x Lock -x Commons "$REPO/lock-session" "$LOCK_DIR/lock-session"; } &>/dev/null; then
+  sudo rm -rf "$LOCK_DIR" && sudo mkdir -p "$LOCK_DIR/lock-session" &&
+    sudo ln -s "$SHELL_DIR/plugins/lock" "$LOCK_DIR/lock-session/Lock" &&
+    sudo ln -s "$SHELL_DIR/Commons" "$LOCK_DIR/lock-session/Commons" &&
+    sudo cp -r "$REPO/lock" "$REPO/lock-session" "$LOCK_DIR" && sudo chmod -R u=rwX,go=rX "$LOCK_DIR" &&
+    applied+=("$LOCK_DIR") || { alert "Could not copy the lock screen to $LOCK_DIR"; exit 1; }
+fi
 
 for f in "${FILES[@]}"; do
   installed="$SHELL_DIR/$f"
@@ -221,6 +228,8 @@ if (( ${#broken[@]} )); then
   (( ${#held[@]} )) && msg+=("Held back so the lock screen's files stay a matching pair: ${held[*]}")
   alert "${msg[@]}"
 else
+  # Earlier versions ran the lock through these links to the checkout.
+  rm -rf "$data"/lock{,-session}
   # Toasts outlive restarts, so dismiss earlier runs' through the shell that owns them, and wait for it
   # to save that before the restart below, or it would bring them back.
   if omarchy-notification-dismiss wheely &>/dev/null; then
@@ -238,10 +247,11 @@ fi
 
 omarchy restart shell || { alert "Could not restart Omarchy shell"; exit 1; }
 
-# Verify this shell's render thread; other Quickshell configs may have no windows.
+# Verify this shell's render thread; other Quickshell configs may have no windows. Over SSH there is no
+# display to find the shell by.
 render_ok=0
 for _ in $(seq 20); do
-  pid=$(quickshell list -j -p "$SHELL_DIR" | jq -r '.[0].pid // empty')
+  pid=$(quickshell list -j --any-display -p "$SHELL_DIR" | jq -r '.[0].pid // empty' 2>/dev/null)
   if [[ -n $pid ]] && grep -qs QSGRenderThread /proc/"$pid"/task/*/comm; then
     render_ok=1; break
   fi

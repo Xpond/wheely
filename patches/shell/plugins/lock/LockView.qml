@@ -26,7 +26,7 @@ Item {
   property bool driving: false
   property bool blanked: false
   // Designs live outside the shell, a folder each; lock-design names the one shown.
-  property string designs: Quickshell.env("HOME") + "/.local/share/wheely/lock/"
+  property string designs: "/usr/local/share/wheely/lock/"
   // A name, never a path: the file is anyone's who can write it, and a scene is code beside the password.
   property string design: /^[a-z0-9-]+$/.test(chosen.text().trim()) ? chosen.text().trim() : "wallpaper"
   property bool viewReady: false

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Depth maps for wheely's wallpaper parallax; Wallpaper depth in wheely settings runs these.
 
-  wheely-depth install       set up the depth model: a 68 MB download, 187 MB in your home, no root
+  wheely-depth install       set up the depth model: a 68 MB download, 183 MB in your home, no root
   wheely-depth installed     exit 0 when the model is set up and runs
   wheely-depth remove        delete the model and every map made with it
   wheely-depth IMAGE WxH     print IMAGE's depth map for a screen that size, made the first time
@@ -15,6 +15,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import urllib.request
 from pathlib import Path
 
@@ -25,6 +26,9 @@ PYTHON = DATA / "venv/bin/python"
 MODEL = DATA / "depth-anything-v2-small-int8.onnx"
 MODEL_URL = "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model_int8.onnx"
 MODEL_SHA256 = "01aa7a23de3f4a0ee1a2bb9997e6918104c85a9f95dea46d27b9b3fb0c6b9001"
+MODEL_SIZE = 27258801
+# All the model needs, pinned by hash. onnxruntime lists more, for tools that never run here.
+PACKAGES = Path(__file__).resolve().parents[1] / "config/depth-requirements.txt"
 # A map's long side. Maps are blurred, so a larger one would not show.
 SIDE = 960
 # The current theme's stills, as Omarchy cycles through them; the shell draws a GIF's first frame.
@@ -50,11 +54,14 @@ def install():
 
     if not runs():
         print("Installing onnxruntime into", PYTHON.parents[1], flush=True)
-        subprocess.run([sys.executable, "-m", "venv", "--clear", PYTHON.parents[1]], check=True)
+        # The packages are pinned for Python 3.14: the system's, or once that moves on, one uv fetches into DATA.
+        subprocess.run(["uv", "run", "--no-project", "--python", "3.14", "python", "-m", "venv", "--clear", PYTHON.parents[1]],
+                       env={**os.environ, "UV_PYTHON_INSTALL_DIR": str(DATA / "python")}, check=True)
         # Uncached: it always downloads what the row said, and leaves nothing outside DATA. Its raw progress is
         # "Progress <bytes> of <size>" for each file over 512 KB.
         pip = subprocess.Popen([PYTHON, "-m", "pip", "install", "--no-cache-dir", "--disable-pip-version-check",
-                                "--progress-bar", "raw", "onnxruntime"], stdout=subprocess.PIPE, text=True)
+                                "--progress-bar", "raw", "--no-deps", "--require-hashes", "-r", PACKAGES],
+                               stdout=subprocess.PIPE, text=True)
         for line in pip.stdout:
             if line.startswith("Progress "):
                 now, size = map(int, line.split()[1::2])
@@ -65,22 +72,17 @@ def install():
             sys.exit("pip could not install onnxruntime.")
     if not MODEL.exists():
         print("Downloading the depth model, 26 MB", flush=True)
-        part = MODEL.with_name(MODEL.name + ".part")
-        with urllib.request.urlopen(MODEL_URL, timeout=60) as response, open(part, "wb") as out:
-            while chunk := response.read(1 << 16):
-                out.write(chunk)
+        with urllib.request.urlopen(MODEL_URL, timeout=60) as response, tempfile.NamedTemporaryFile(dir=DATA) as part:
+            # Never more than the model's size, however much is sent.
+            while chunk := response.read(min(1 << 16, MODEL_SIZE - part.tell())):
+                part.write(chunk)
                 got += len(chunk)
                 downloaded(got)
-        with open(part, "rb") as stream:
-            if hashlib.file_digest(stream, "sha256").hexdigest() != MODEL_SHA256:
-                part.unlink()
+            part.seek(0)
+            if hashlib.file_digest(part, "sha256").hexdigest() != MODEL_SHA256:
                 sys.exit("The download did not match the model's checksum, so it was deleted.")
-        part.rename(MODEL)
+            os.link(part.name, MODEL)
     print("The depth model is ready: Wallpaper depth in wheely settings turns it on.")
-
-
-def installed():
-    return MODEL.exists() and PYTHON.exists()
 
 
 def map_for(image, aspect):
@@ -150,7 +152,7 @@ if __name__ == "__main__":
     elif len(args) == 4 and args[0] == "--make":
         make(args[1], float(args[2]), Path(args[3]))
     elif len(args) == 2:
-        if not installed():
+        if not MODEL.exists():
             sys.exit(2)
         width, height = map(int, args[1].split("x"))
         aspect = width / height
