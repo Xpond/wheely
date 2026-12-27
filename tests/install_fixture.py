@@ -63,8 +63,10 @@ jq --arg s "$1" 'map(select(.summary | contains($s) | not))' "$live" > "$live.ne
             # install.sh finds the shell with quickshell, never pgrep. A fallback to pgrep would find
             # this PID, so "no-shell" catches it even on a host where no Quickshell runs.
             "pgrep": "echo 1",
-            "quickshell": '''[[ "$*" == "list -j -p $CHECK_SHELL" ]] || exit 1
-[[ "${CHECK_FAIL:-}" == no-shell ]] && { echo '[]'; exit 0; }
+            # Over SSH there is no display, and only --any-display lists the desktop's shell.
+            "quickshell": '''if [[ "$*" != "list -j --any-display -p $CHECK_SHELL" || "${CHECK_FAIL:-}" == no-shell ]]; then
+  echo "No running instances"; exit 0
+fi
 echo '[{"pid": 424242}]' ''',
             "grep": '''case "$*" in
   *QSGRenderThread*)

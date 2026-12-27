@@ -247,10 +247,11 @@ fi
 
 omarchy restart shell || { alert "Could not restart Omarchy shell"; exit 1; }
 
-# Verify this shell's render thread; other Quickshell configs may have no windows.
+# Verify this shell's render thread; other Quickshell configs may have no windows. Over SSH there is no
+# display to find the shell by.
 render_ok=0
 for _ in $(seq 20); do
-  pid=$(quickshell list -j -p "$SHELL_DIR" | jq -r '.[0].pid // empty')
+  pid=$(quickshell list -j --any-display -p "$SHELL_DIR" | jq -r '.[0].pid // empty' 2>/dev/null)
   if [[ -n $pid ]] && grep -qs QSGRenderThread /proc/"$pid"/task/*/comm; then
     render_ok=1; break
   fi

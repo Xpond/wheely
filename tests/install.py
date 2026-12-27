@@ -103,7 +103,7 @@ with tempfile.TemporaryDirectory(prefix="omarchy-install-") as temporary:
     for failure in ["render", "no-shell"]:
         result = fixture.run(failure=failure)
         assert result.returncode != 0, failure
-        assert "threaded render loop" in result.stderr, result.stderr
+        assert "threaded render loop" in result.stderr and "parse error" not in result.stderr, result.stderr
     print("ok: render checks select the desktop shell and reject a missing render thread or shell")
 
     for failure in ["malformed", "mv", "hook"]:
