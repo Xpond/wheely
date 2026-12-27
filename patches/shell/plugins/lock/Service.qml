@@ -10,11 +10,11 @@ import "FingerprintModel.js" as FingerprintModel
 // Keep the renderer and its driver caches out of the long-lived desktop shell.
 Loader {
   id: loader
-  // Without the bridge (checkout moved or deleted) or its worker, lock in-process as stock does.
+  // Without the bridge or its worker, lock in-process as stock does.
   property bool fallback: false
   property bool relock: false
   source: Quickshell.env("OMARCHY_LOCK_SESSION") === "1" ? "" :
-    "file://" + Quickshell.env("HOME") + "/.local/share/wheely/lock-session/Bridge.qml"
+    "file:///usr/local/share/wheely/lock-session/Bridge.qml"
   sourceComponent: Quickshell.env("OMARCHY_LOCK_SESSION") === "1" || fallback ? session : undefined
   onStatusChanged: if (status === Loader.Error) fallback = true
   // The shell hears the lock state through this; whichever lock is loaded reports it.

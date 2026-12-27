@@ -16,7 +16,7 @@ Item {
   function syncSessionLocked() { if (typeof publishSessionLocked === "function") publishSessionLocked(locked) }
   onLockedChanged: syncSessionLocked()
   onPublishSessionLockedChanged: syncSessionLocked()
-  readonly property string directory: Quickshell.env("HOME") + "/.local/share/wheely/lock-session"
+  readonly property string directory: "/usr/local/share/wheely/lock-session"
   readonly property string socketPath: Quickshell.env("XDG_RUNTIME_DIR") + "/omarchy-lock-" +
     Quickshell.env("WAYLAND_DISPLAY").replace(/[^a-zA-Z0-9_.-]/g, "_") + ".sock"
 

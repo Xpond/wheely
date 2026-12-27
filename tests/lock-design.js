@@ -4,15 +4,19 @@ const fs = require("node:fs")
 const os = require("node:os")
 const path = require("node:path")
 const { spawnSync } = require("node:child_process")
-const { repo } = require("./qml.js")
+const { read } = require("./qml.js")
 
 const home = fs.mkdtempSync(path.join(os.tmpdir(), "lock-design-"))
-const design = (...args) => spawnSync(path.join(repo, "bin/omarchy-lock-design"), args,
+const command = path.join(home, "omarchy-lock-design")
+const design = (...args) => spawnSync(command, args,
   { env: { ...process.env, HOME: home }, encoding: "utf8" })
 const choice = path.join(home, ".config/wheely/lock-design")
 try {
+  const installed = "/usr/local/share/wheely/lock", source = read("bin/omarchy-lock-design")
+  assert(source.includes(installed))
+  fs.writeFileSync(command, source.replace(installed, path.join(home, "lock")), { mode: 0o755 })
   for (const name of ["rally", "meadow", "notes"]) {
-    const folder = path.join(home, ".local/share/wheely/lock", name)
+    const folder = path.join(home, "lock", name)
     fs.mkdirSync(folder, { recursive: true })
     if (name !== "notes") fs.writeFileSync(path.join(folder, "Scene.qml"), "")
   }
@@ -29,7 +33,7 @@ try {
 } finally {
   fs.rmSync(home, { recursive: true, force: true })
 }
-const view = fs.readFileSync(path.join(repo, "patches/shell/plugins/lock/LockView.qml"), "utf8")
+const view = read("patches/shell/plugins/lock/LockView.qml")
 const named = text => new Function("chosen", "return " + view.match(/property string design: (.+)/)[1])({ text: () => text })
 assert.deepEqual(["meadow\n", "", "../../../../elsewhere\n", "/tmp/x"].map(named), ["meadow", "wallpaper", "wallpaper", "wallpaper"])
 console.log("ok: designs are listed and chosen by name, wallpaper until one is, and a bad name or a path changes nothing")

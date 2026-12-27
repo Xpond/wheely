@@ -387,8 +387,8 @@ and polls `checking` until every read has answered, for a few seconds at most
 (`conditions-agent-recheck` in `tests/wheel_menu.py`).
 `bin/wheely` wraps the calls for a terminal, joining its words into one query, and `bin/wheely-mcp`
 serves find and launch as MCP tools over stdio through it (`tests/wheely-mcp.py`). The skill,
-`plugins/xpo.wheel/skills/wheely`, is linked into agents' skills folders by `install.sh`
-(`SKILL_DIRS` in `scripts/shell-files.sh`).
+`plugins/xpo.wheel/skills/wheely`, is linked into agents' skills folders by
+`install.sh --agent-skill` (`SKILL_DIRS` in `scripts/shell-files.sh`).
 
 **File search** (`/`) has too many matches to sort: it buckets them by rank and name
 length as it scans, keeping the first 40 of each tie. A file opened before leads its

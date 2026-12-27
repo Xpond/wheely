@@ -1,6 +1,6 @@
 #!/bin/bash
 # List the lock-screen designs, name the chosen one, or choose the one the next lock shows.
-designs=~/.local/share/wheely/lock
+designs=/usr/local/share/wheely/lock
 choice=~/.config/wheely/lock-design
 
 case ${1:-} in

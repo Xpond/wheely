@@ -107,9 +107,12 @@ fi
 
 # A failed restore may leave the custom lock screen in use; keep its designs then.
 if (( failed == 0 )); then
-  rm -f ~/.local/share/wheely/lock-session/{Bridge.qml,shell.qml,Commons,Lock}
-  rmdir ~/.local/share/wheely/lock-session 2>/dev/null || true
-  rm -f ~/.local/share/wheely/lock ~/.local/share/wheely/background
+  if [[ -e $LOCK_DIR ]] && ! sudo rm -rf "$LOCK_DIR"; then
+    echo "Could not remove $LOCK_DIR" >&2
+    config_failed=1
+  fi
+  rm -rf ~/.local/share/wheely/lock{,-session}   # an earlier version's links
+  rm -f ~/.local/share/wheely/background
   rm -rf ~/.local/share/wheely/depth ~/.cache/wheely/depth
   rmdir ~/.local/share/wheely 2>/dev/null || true
   rm -f ~/.config/wheely/lock-design
